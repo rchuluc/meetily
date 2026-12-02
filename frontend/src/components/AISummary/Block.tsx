@@ -2,6 +2,8 @@
 
 import { Block } from '@/types';
 import { useRef, useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface BlockProps {
   block: Block;
@@ -232,7 +234,7 @@ export const BlockComponent: React.FC<BlockProps> = ({
       )}
 
       <div className="relative flex-1 py-0.5 px-1">
-        <textarea
+        <Textarea
           ref={textareaRef}
           value={block.content}
           data-block-id={block.id}
@@ -244,7 +246,7 @@ export const BlockComponent: React.FC<BlockProps> = ({
           onContextMenu={onContextMenu}
           rows={1}
           className={`
-            w-full resize-none overflow-hidden bg-transparent border-none p-0 focus:outline-none focus:ring-0
+            min-h-0 w-full resize-none overflow-hidden bg-transparent border-none p-0 shadow-none focus-visible:ring-0
             transition-all duration-150 ease-in-out
             ${block.color === 'gray' ? 'text-gray-500' : ''}
             ${block.type === 'heading1' ? 'text-xl font-bold' : ''}
@@ -260,10 +262,10 @@ export const BlockComponent: React.FC<BlockProps> = ({
                        animate-in fade-in slide-in-from-top-2 duration-150"
           >
             {filteredCommands.map((cmd, index) => (
-              <button
+              <Button type="button" variant="ghost"
                 key={cmd.id}
                 className={`
-                  w-full text-left px-3 py-2 flex items-center space-x-3 hover:bg-gray-50
+                   h-auto w-full justify-start whitespace-normal px-3 py-2 text-left
                   ${index === selectedCommandIndex ? 'bg-gray-50' : ''}
                 `}
                 onClick={() => handleCommandSelect(cmd)}
@@ -272,11 +274,11 @@ export const BlockComponent: React.FC<BlockProps> = ({
                 <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-gray-100 rounded text-gray-600">
                   {cmd.icon}
                 </span>
-                <div className="flex-1">
-                  <div className="font-medium">{cmd.label}</div>
-                  <div className="text-sm text-gray-500">{cmd.description}</div>
-                </div>
-              </button>
+                <span className="flex-1">
+                  <span className="block font-medium">{cmd.label}</span>
+                  <span className="block text-sm text-gray-500">{cmd.description}</span>
+                </span>
+              </Button>
             ))}
           </div>
         )}

@@ -150,12 +150,11 @@ export function PermissionsStep() {
             Finish Setup
           </Button>
 
-          <button
+          <Button type="button" variant="ghost"
             onClick={handleSkip}
-            className="text-sm text-neutral-500 hover:text-neutral-700 transition-colors"
           >
             I'll do this later
-          </button>
+          </Button>
 
           {!allPermissionsGranted && (
             <p className="text-xs text-center text-muted-foreground">

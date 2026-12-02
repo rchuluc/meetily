@@ -23,6 +23,7 @@ import {
 } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { Label } from '../ui/label';
 import {
   Select,
   SelectContent,
@@ -290,8 +291,9 @@ export function ImportAudioDialog({
 
                   {/* Editable title */}
                   <div className="space-y-1">
-                    <label className="text-sm font-medium text-gray-700">Meeting Title</label>
+                    <Label htmlFor="import-meeting-title">Meeting Title</Label>
                     <Input
+                      id="import-meeting-title"
                       value={title}
                       onChange={(e) => {
                         setTitle(e.target.value);
@@ -328,9 +330,12 @@ export function ImportAudioDialog({
               {/* Advanced options (collapsible) */}
               {fileInfo && (
                 <div className="border rounded-lg">
-                  <button
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="w-full flex items-center justify-between p-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                   <Button
+                     type="button"
+                     variant="ghost"
+                     onClick={() => setShowAdvanced(!showAdvanced)}
+                     aria-expanded={showAdvanced}
+                     className="h-11 w-full justify-between"
                   >
                     <span>Advanced Options</span>
                     {showAdvanced ? (
@@ -338,7 +343,7 @@ export function ImportAudioDialog({
                     ) : (
                       <ChevronDown className="h-4 w-4" />
                     )}
-                  </button>
+                   </Button>
 
                   {showAdvanced && (
                     <div className="p-3 pt-0 space-y-4 border-t">

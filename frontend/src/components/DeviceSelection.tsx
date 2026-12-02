@@ -6,6 +6,9 @@ import { AudioLevelMeter, CompactAudioLevelMeter } from './AudioLevelMeter';
 import { AudioBackendSelector } from './AudioBackendSelector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import Analytics from '@/lib/analytics';
 import {
@@ -225,10 +228,10 @@ export function DeviceSelection({ selectedDevices, onDeviceChange, disabled = fa
   if (loading) {
     return (
       <div className="p-4 space-y-4">
-        <div className="animate-pulse">
-          <div className="h-4 bg-gray-200 rounded w-1/3 mb-4"></div>
-          <div className="h-10 bg-gray-200 rounded mb-3"></div>
-          <div className="h-10 bg-gray-200 rounded"></div>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="mb-1 h-4 w-1/3" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       </div>
     );
@@ -252,20 +255,21 @@ export function DeviceSelection({ selectedDevices, onDeviceChange, disabled = fa
           {/* > */}
           {/*   {isMonitoring ? 'Stop Test' : 'Test Mic'} */}
           {/* </button> */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={handleRefresh}
             disabled={refreshing || disabled}
-            className="h-8 w-8 p-0 inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-50"
+            aria-label="Refresh audio devices"
           >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
+            <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md">
-          {error}
-        </div>
+        <Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>
       )}
 
       <div className="space-y-3">
@@ -278,13 +282,14 @@ export function DeviceSelection({ selectedDevices, onDeviceChange, disabled = fa
             </Label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label="About microphone selection"
-                  className="text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-full"
                 >
-                  <CircleHelp aria-hidden="true" className="h-4 w-4" />
-                </button>
+                  <CircleHelp aria-hidden="true" />
+                </Button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
                 Choose a mic to record. Default follows your system’s selected microphone.
@@ -366,13 +371,14 @@ export function DeviceSelection({ selectedDevices, onDeviceChange, disabled = fa
             </Label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label="About system audio selection"
-                  className="text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-full"
                 >
-                  <CircleHelp aria-hidden="true" className="h-4 w-4" />
-                </button>
+                  <CircleHelp aria-hidden="true" />
+                </Button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
                 Choose audio to record. Default follows your system’s selected output.

@@ -998,17 +998,18 @@ export function ModelSettingsModal({
 
             {/* Advanced Options (Collapsible) */}
             <div>
-              <div
-                className="flex items-center justify-between cursor-pointer py-2"
+              <Button type="button" variant="ghost"
+                aria-expanded={isCustomOpenAIAdvancedOpen}
+                className="w-full justify-between px-0"
                 onClick={() => setIsCustomOpenAIAdvancedOpen(!isCustomOpenAIAdvancedOpen)}
               >
-                <Label className="cursor-pointer">Advanced Options</Label>
+                <span>Advanced Options</span>
                 {isCustomOpenAIAdvancedOpen ? (
                   <ChevronUp className="h-4 w-4 text-muted-foreground" />
                 ) : (
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 )}
-              </div>
+              </Button>
 
               {isCustomOpenAIAdvancedOpen && (
                 <div className="space-y-3 pl-2 border-l-2 border-muted mt-2">
@@ -1125,17 +1126,18 @@ export function ModelSettingsModal({
 
         {modelConfig.provider === 'ollama' && (
           <div>
-            <div
-              className="flex items-center justify-between cursor-pointer py-2"
+            <Button type="button" variant="ghost"
+              aria-expanded={!isEndpointSectionCollapsed}
+              className="w-full justify-between px-0"
               onClick={() => setIsEndpointSectionCollapsed(!isEndpointSectionCollapsed)}
             >
-              <Label className="cursor-pointer">Custom Endpoint (optional)</Label>
+              <span>Custom Endpoint (optional)</span>
               {isEndpointSectionCollapsed ? (
                 <ChevronDown className="h-4 w-4 text-muted-foreground" />
               ) : (
                 <ChevronUp className="h-4 w-4 text-muted-foreground" />
               )}
-            </div>
+            </Button>
 
             {!isEndpointSectionCollapsed && (
               <>
@@ -1321,43 +1323,39 @@ export function ModelSettingsModal({
                       const modelIsDownloading = isDownloading(model.name);
 
                       return (
-                        <div
+                        <Button type="button"
+                          variant={modelConfig.model === model.name ? "secondary" : "outline"}
                           key={model.id}
-                          className={cn(
-                            'bg-card p-2 m-0 rounded-md border transition-colors',
-                            modelConfig.model === model.name
-                              ? 'ring-1 ring-blue-500 border-blue-500 background-blue-100'
-                              : 'hover:bg-muted/50',
-                            !modelIsDownloading && 'cursor-pointer'
-                          )}
+                          className="h-auto w-full flex-col items-stretch whitespace-normal p-2 text-left"
+                          disabled={modelIsDownloading}
                           onClick={() => {
                             if (!modelIsDownloading) {
                               setModelConfig((prev: ModelConfig) => ({ ...prev, model: model.name }))
                             }
                           }}
                         >
-                          <div>
+                          <span>
                             <b className="font-bold">{model.name}&nbsp;</b>
                             <span className="text-muted-foreground">with a size of </span>
                             <span className="font-mono font-bold text-sm">{model.size}</span>
-                          </div>
+                          </span>
 
                           {/* Progress bar for downloading models */}
                           {modelIsDownloading && progress !== undefined && (
-                            <div className="mt-3 pt-3 border-t border-gray-200">
-                              <div className="flex items-center justify-between mb-2">
+                            <span className="mt-3 border-t border-gray-200 pt-3">
+                              <span className="mb-2 flex items-center justify-between">
                                 <span className="text-sm font-medium text-blue-600">Downloading...</span>
                                 <span className="text-sm font-semibold text-blue-600">{Math.round(progress)}%</span>
-                              </div>
-                              <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-300"
+                              </span>
+                              <span className="block w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <span
+                                  className="block h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-300"
                                   style={{ width: `${progress}%` }}
                                 />
-                              </div>
-                            </div>
+                              </span>
+                            </span>
                           )}
-                        </div>
+                        </Button>
                       );
                     })}
                   </div>

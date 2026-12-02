@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGE_OPTIONS } from "@/lib/summary-languages";
 import { useRecentLanguages } from "@/hooks/useRecentLanguages";
+import { Check, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 interface LanguagePickerPopoverProps {
   value: string | null;
@@ -86,14 +90,15 @@ export function LanguagePickerPopover({
       aria-label="Pick summary language"
     >
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-gray-100">
-        <span className="text-gray-400 text-sm">🔍</span>
-        <input
+        <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+        <Input
           ref={inputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search language..."
-          className="flex-1 text-sm text-gray-900 bg-transparent border-none outline-none placeholder-gray-400"
+          aria-label="Search languages"
+          className="min-w-0 flex-1 border-0 shadow-none"
         />
       </div>
 
@@ -104,34 +109,30 @@ export function LanguagePickerPopover({
               Recently Used
             </div>
             {recentsResolved.map((opt) => (
-              <button
+              <Button variant="ghost" size="sm"
                 key={`recent-${opt.code}`}
                 type="button"
                 aria-pressed={value === opt.code}
                 onClick={() => onChange(opt.code)}
-                className={`flex w-full items-center justify-between px-3 py-1.5 text-sm hover:bg-gray-50 text-left ${
-                  value === opt.code ? "text-blue-600 font-medium" : "text-gray-800"
-                }`}
+                className="h-auto w-full justify-between whitespace-normal text-left"
               >
                 <span>
                   {opt.label}{" "}
                   <span className="text-xs text-gray-400">({opt.code})</span>
                 </span>
-                {value === opt.code && <span className="text-blue-600" aria-hidden="true">✓</span>}
-              </button>
+                {value === opt.code && <Check aria-hidden="true" />}
+              </Button>
             ))}
-            <div className="my-1 h-px bg-gray-100" />
+            <Separator className="my-1" />
           </>
         )}
 
         {showAuto && (
-          <button
+          <Button variant="ghost" size="sm"
             type="button"
             aria-pressed={value === null}
             onClick={() => onChange(null)}
-            className={`flex w-full items-center justify-between px-3 py-1.5 text-sm hover:bg-gray-50 text-left ${
-              value === null ? "text-blue-600 font-medium" : "text-gray-800"
-            }`}
+            className="h-auto w-full justify-between whitespace-normal text-left"
           >
             <span className="flex flex-col">
               <span>Auto</span>
@@ -139,8 +140,8 @@ export function LanguagePickerPopover({
                 <span className="text-xs font-normal text-gray-400">{autoSubtitle}</span>
               )}
             </span>
-            {value === null && <span className="text-blue-600" aria-hidden="true">✓</span>}
-          </button>
+            {value === null && <Check aria-hidden="true" />}
+          </Button>
         )}
 
         {filteredAll.length > 0 && (
@@ -150,21 +151,19 @@ export function LanguagePickerPopover({
         )}
 
         {filteredAll.map((opt) => (
-          <button
+          <Button variant="ghost" size="sm"
             key={`all-${opt.code}`}
             type="button"
             aria-pressed={value === opt.code}
             onClick={() => onChange(opt.code)}
-            className={`flex w-full items-center justify-between px-3 py-1.5 text-sm hover:bg-gray-50 text-left ${
-              value === opt.code ? "text-blue-600 font-medium" : "text-gray-800"
-            }`}
+            className="h-auto w-full justify-between whitespace-normal text-left"
           >
             <span>
               {opt.label}{" "}
               <span className="text-xs text-gray-400">({opt.code})</span>
             </span>
-            {value === opt.code && <span className="text-blue-600" aria-hidden="true">✓</span>}
-          </button>
+            {value === opt.code && <Check aria-hidden="true" />}
+          </Button>
         ))}
 
         {hasNoResults && (

@@ -5,6 +5,7 @@ import { BlockComponent } from './Block';
 import { EditableTitle } from '../EditableTitle';
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
 
 interface SectionProps {
   section: SectionType;
@@ -73,12 +74,11 @@ export const Section: React.FC<SectionProps> = ({
           onDelete={onSectionDelete ? () => onSectionDelete(sectionKey) : undefined}
         />
         {onSectionDelete && (
-          <button
+          <Button type="button" variant="ghost" size="sm"
             onClick={() => onSectionDelete(sectionKey)}
-            className="text-gray-400 hover:text-gray-600"
           >
             Delete
-          </button>
+          </Button>
         )}
       </div>
       <motion.div

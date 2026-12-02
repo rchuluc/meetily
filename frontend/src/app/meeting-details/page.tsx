@@ -6,10 +6,12 @@ import PageContent from "./page-content";
 import { useRouter, useSearchParams } from "next/navigation";
 import Analytics from "@/lib/analytics";
 import { invoke } from "@tauri-apps/api/core";
-import { LoaderIcon } from "lucide-react";
 import { useConfig } from "@/contexts/ConfigContext";
 import { usePaginatedTranscripts } from "@/hooks/usePaginatedTranscripts";
 import { parseSummaryContent } from "@/lib/summary-content";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 
 interface MeetingDetailsResponse {
   id: string;
@@ -251,13 +253,12 @@ function MeetingDetailsContent() {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <p className="text-red-500 mb-4">{error}</p>
-          <button
+          <Alert variant="destructive" role="alert" className="mb-4"><AlertDescription>{error}</AlertDescription></Alert>
+          <Button type="button"
             onClick={() => router.push('/')}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
             Go Back
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -266,7 +267,7 @@ function MeetingDetailsContent() {
   // Show loading spinner while initial data loads
   if (isLoading || !meetingDetails || meetingDetails.id !== meetingId) {
     return <div className="flex items-center justify-center h-screen">
-      <LoaderIcon className="animate-spin size-6 " />
+      <Spinner className="size-6" />
     </div>;
   }
 
@@ -298,7 +299,7 @@ export default function MeetingDetails() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center h-screen">
-        <LoaderIcon className="animate-spin size-6" />
+        <Spinner className="size-6" />
       </div>
     }>
       <MeetingDetailsContent />

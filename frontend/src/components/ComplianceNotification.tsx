@@ -80,12 +80,12 @@ export const ComplianceNotification: React.FC<ComplianceNotificationProps> = ({
               Recording Notice
             </h3>
           </div>
-          <button
+          <Button type="button" variant="ghost" size="icon-sm"
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors p-0.5 rounded hover:bg-gray-100"
+            aria-label="Dismiss recording notice"
           >
-            <X className="h-3 w-3" />
-          </button>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         {/* Content */}

@@ -1,6 +1,9 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface EditableTitleProps {
   title: string;
@@ -37,8 +40,9 @@ export const EditableTitle: React.FC<EditableTitleProps> = ({
 
   return isEditing ? (
     <div className="flex-1">
-      <textarea
+      <Textarea
         ref={titleInputRef}
+        aria-label="Section title"
         value={title}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onFinishEditing}
@@ -49,62 +53,43 @@ export const EditableTitle: React.FC<EditableTitleProps> = ({
             onFinishEditing();
           }
         }}
-        className="text-2xl font-bold bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded px-3 py-1 w-full resize-none overflow-hidden"
+        className="w-full resize-none overflow-hidden text-2xl font-bold"
         style={{ minWidth: '300px', minHeight: '40px' }}
         autoFocus
         rows={1}
       />
     </div>
   ) : (
-    <div className="group flex items-center space-x-2 flex-1">
+    <div className="group flex flex-1 items-center gap-2">
       <h1
-        className="text-2xl font-bold cursor-pointer hover:bg-gray-50 rounded px-1 flex-1 whitespace-pre-wrap"
-        onClick={onStartEditing}
+        className="flex-1 whitespace-pre-wrap text-2xl font-bold"
       >
         {title}
       </h1>
-      <div className="flex space-x-1">
-        <button 
+      <div className="flex gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onStartEditing}
-          className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-gray-100 rounded"
+          className="opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
           title="Edit section title"
+          aria-label="Edit section title"
         >
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            width="16" 
-            height="16" 
-            viewBox="0 0 24 24" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
-            strokeLinejoin="round"
-          >
-            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-          </svg>
-        </button>
+          <Pencil aria-hidden="true" />
+        </Button>
         {onDelete && (
-          <button 
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onDelete}
-            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 hover:bg-gray-100 rounded text-red-600"
+            className="text-destructive opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
             title="Delete section"
+            aria-label="Delete section"
           >
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              width="16" 
-              height="16" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            >
-              <path d="M3 6h18" />
-              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            </svg>
-          </button>
+            <Trash2 aria-hidden="true" />
+          </Button>
         )}
       </div>
     </div>

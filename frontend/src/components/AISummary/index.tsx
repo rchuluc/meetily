@@ -5,6 +5,9 @@ import { Summary, Block } from '@/types';
 import { Section } from './Section';
 import { EditableTitle } from '../EditableTitle';
 import { ExclamationTriangleIcon, CheckCircleIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
+import { Clipboard, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
   summary: Summary | null;
@@ -660,7 +663,7 @@ export const AISummary = ({ summary, status, error, onSummaryChange, onRegenerat
 
       
       {selectedBlocks.length > 1 && (
-        <textarea
+        <Textarea
           ref={hiddenInputRef}
           className="sr-only"
           readOnly
@@ -680,20 +683,20 @@ export const AISummary = ({ summary, status, error, onSummaryChange, onRegenerat
           }}
           onClick={e => e.stopPropagation()}
         >
-          <button
-            className="w-full px-4 py-2 text-left hover:bg-gray-100 flex items-center space-x-2"
+          <Button type="button" variant="ghost"
+            className="w-full justify-start"
             onClick={handleCopyBlocks}
           >
-            <span className="text-gray-600">📋</span>
+            <Clipboard aria-hidden="true" />
             <span>Copy {selectedBlocks.length > 1 ? `${selectedBlocks.length} blocks` : 'block'}</span>
-          </button>
-          <button
-            className="w-full px-4 py-2 text-left hover:bg-gray-100 text-red-600 flex items-center space-x-2"
+          </Button>
+          <Button type="button" variant="ghost"
+            className="w-full justify-start text-destructive"
             onClick={handleDeleteBlocks}
           >
-            <span>🗑️</span>
+            <Trash2 aria-hidden="true" />
             <span>Delete {selectedBlocks.length > 1 ? `${selectedBlocks.length} blocks` : 'block'}</span>
-          </button>
+          </Button>
         </div>
       )}
 
