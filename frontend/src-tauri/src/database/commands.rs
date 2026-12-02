@@ -24,16 +24,20 @@ pub fn get_mcp_setup(app: AppHandle) -> Result<McpSetup, String> {
     }
     let database = app.path().app_data_dir().map_err(|e| e.to_string())?
         .join("meeting_minutes.sqlite");
-    let uv = which::which("uv").ok().or_else(|| {
-        let executable = format!("uv{}", std::env::consts::EXE_SUFFIX);
-        let local = app.path().home_dir().ok()?.join(".local/bin").join(executable);
-        local.is_file().then_some(local)
-    });
+    let uv = find_uv(&app);
     Ok(McpSetup {
         server_name: if app.config().identifier == "com.meetily.ai" { "meetily" } else { "meetily-dev" }.into(),
         uv: uv.map(|path| path.to_string_lossy().into_owned()).unwrap_or_else(|| "uv".into()),
         script,
         database,
+    })
+}
+
+pub(crate) fn find_uv(app: &AppHandle) -> Option<PathBuf> {
+    which::which("uv").ok().or_else(|| {
+        let executable = format!("uv{}", std::env::consts::EXE_SUFFIX);
+        let local = app.path().home_dir().ok()?.join(".local/bin").join(executable);
+        local.is_file().then_some(local)
     })
 }
 
