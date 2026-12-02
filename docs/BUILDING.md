@@ -63,6 +63,8 @@ After staging the helper, run application commands from `frontend/` with depende
 
 The feature-specific commands require a compatible platform and toolchain. The maintained command definitions are in [package.json](../frontend/package.json); see the [GPU acceleration guide](GPU_ACCELERATION.md) for setup.
 
+For a local macOS release build without the private updater signing key, run `mise exec -- pnpm exec tauri build --bundles app --no-sign --ci --config '{"bundle":{"createUpdaterArtifacts":false}}'` from `frontend/`. This compiles and bundles the app but does not produce signed update artifacts or a distributable DMG; `pnpm run tauri:build` still requires the configured signing key for the updater bundle.
+
 On macOS, `pnpm run tauri:build:dev` outputs `target/debug/bundle/macos/Meetily Dev.app` (relative to the repository root). Its `com.meetily.speakerdev` identifier uses separate application data from the installed `com.meetily.ai` app. Launch the bundle directly to review a fixed build without the Next.js development server; rebuild and reopen it after changing code.
 
 Development builds already log `app_lib` at Debug level, normally to both the terminal and `logs-dev/` below the app data directory. No environment variable is needed for `pnpm run tauri:dev`.
