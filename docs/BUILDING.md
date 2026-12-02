@@ -4,13 +4,15 @@ This guide explains source builds on each supported platform. Start with the bui
 
 ## Build Notes
 
-Install the committed frontend dependencies before building:
+Install [mise](https://mise.jdx.dev/getting-started.html), then run from the repository root:
 
 ```bash
-npm install -g pnpm@9.15.9
+mise install
 cd frontend
-pnpm install --frozen-lockfile
+mise exec -- pnpm install --frozen-lockfile
 ```
+
+The root [`mise.toml`](../mise.toml) pins Node.js, pnpm, Rust and CMake for both the repository root and `frontend/`. `mise exec --` selects these tools without changing your shell setup; if you have [activated mise](https://mise.jdx.dev/shell-setup.html), you can run `pnpm` and `cargo` directly. Platform SDKs and build tools (such as Xcode or Visual Studio) must still be installed separately. CI currently sets up its own toolchain; these pins align with its Node.js 20, pnpm 9.15.9 and Rust 1.99.1 versions.
 
 Frozen installation keeps the lockfile and installed dependency set aligned. When intentionally changing dependencies, update and commit `pnpm-lock.yaml`.
 
@@ -27,8 +29,8 @@ Installing frontend dependencies does not prepare `llama-helper`. The desktop de
 From the repository root, build the helper and inspect the native host target:
 
 ```bash
-cargo build -p llama-helper
-rustc -vV
+mise exec -- cargo build -p llama-helper
+mise exec -- rustc -vV
 ```
 
 Use the value printed after `host:` as `<host-triple>` below. If the helper build fails, stop: do not copy a binary or launch Tauri.
@@ -354,18 +356,18 @@ On macOS, the build process is simplified as GPU acceleration (Metal) is enabled
 # Install Homebrew (if not already installed)
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Install required tools
-brew install cmake node pnpm
+# Install mise; run `mise install` from the repository root after cloning
+brew install mise
 ```
 
 ### 2. Build and Run
 
 ```bash
-# Development mode (with hot reload)
-pnpm tauri:dev
+# Development mode
+mise exec -- pnpm tauri:dev
 
 # Production build
-pnpm tauri:build
+mise exec -- pnpm tauri:build
 ```
 
 The application will be built with Metal GPU acceleration automatically.
@@ -379,24 +381,21 @@ The application will be built with Metal GPU acceleration automatically.
 
 ### 1. Install Dependencies
 
-- **Node.js:** Download and install from [nodejs.org](https://nodejs.org/).
-- **Rust:** Install from [rust-lang.org](https://www.rust-lang.org/tools/install).
-- **pnpm:** Install version 9.15.9 with `npm install -g pnpm@9.15.9`.
+- **mise:** [Install mise for Windows](https://mise.jdx.dev/getting-started.html), then run `mise install` from the repository root to select Node.js, pnpm, Rust and CMake.
 - **Visual Studio Build Tools:** Install the "Desktop development with C++" workload from the Visual Studio Installer.
-- **CMake:** Download and install from [cmake.org](https://cmake.org/download/).
 
 ### 2. Build and Run
 
 ```powershell
-pnpm install --frozen-lockfile
+mise exec -- pnpm install --frozen-lockfile
 ```
 
 ```powershell
-# Development mode (with hot reload)
-pnpm tauri:dev
+# Development mode
+mise exec -- pnpm tauri:dev
 
 # Production build
-pnpm tauri:build
+mise exec -- pnpm tauri:build
 ```
 
 By default, the application will be built with CPU-only processing. To enable GPU acceleration, see the [GPU Acceleration Guide](GPU_ACCELERATION.md).
