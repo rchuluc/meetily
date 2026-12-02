@@ -295,7 +295,7 @@ export function RetranscribeDialog({
               ? progress?.message || 'Processing audio...'
               : error
                 ? 'An error occurred during retranscription'
-                : 'Re-process the audio with different language settings'}
+                : 'Replace the transcript, then detect speakers and align their words in the background. This replaces this meeting’s speaker labels and corrections. Remembered voices are kept.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -399,7 +399,7 @@ export function RetranscribeDialog({
                 disabled={!meetingFolderPath}
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Start Retranscription
+                Start Enhancement
               </Button>
             </>
           )}

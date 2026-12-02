@@ -3,6 +3,8 @@
     "resources": {
       "templates": "templates",
       "../../scripts/meetily_mcp.py": "mcp/meetily_mcp.py",
+      "../../scripts/meetily_speakers.py": "speakers/meetily_speakers.py",
+      "../../scripts/meetily_split_turns.py": "speakers/meetily_split_turns.py",
       "binaries/onnxruntime": "."
     }
   }

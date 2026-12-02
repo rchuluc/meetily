@@ -1,0 +1,21 @@
+{
+    "productName": "Meetily Dev",
+    "identifier": "com.meetily.speakerdev",
+    "app": {
+        "windows": [
+            {
+                "title": "Meetily (dev)",
+                "width": 1100,
+                "height": 700,
+                "preventOverflow": true,
+                "resizable": true,
+                "fullscreen": false,
+                "theme": "Light",
+                "decorations": true
+            }
+        ]
+    },
+    "bundle": {
+        "createUpdaterArtifacts": false
+    }
+}

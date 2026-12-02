@@ -52,6 +52,7 @@ pub mod groq;
 pub mod openrouter;
 pub mod parakeet_engine;
 pub mod state;
+mod speakers;
 pub mod summary;
 pub mod tray;
 pub mod utils;
@@ -580,6 +581,11 @@ pub fn run() {
         .manage(audio::init_system_audio_state())
         .manage(summary::summary_engine::ModelManagerState(Arc::new(tokio::sync::Mutex::new(None))))
         .setup(|_app| {
+            if tauri::is_dev() {
+                if let Some(window) = _app.get_webview_window("main") {
+                    window.set_title("meetily (dev)")?;
+                }
+            }
             let verbose = cfg!(debug_assertions)
                 || std::env::var("MEETILY_DEBUG_LOG")
                     .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
@@ -935,6 +941,14 @@ pub fn run() {
             // Database and Models path commands
             database::commands::get_database_directory,
             database::commands::get_mcp_setup,
+            speakers::speaker_review,
+            speakers::analyze_speakers,
+            speakers::split_speaker_turns,
+            speakers::reset_meeting_speakers,
+            speakers::name_speaker,
+            speakers::correct_speaker,
+            speakers::forget_voice,
+            speakers::speaker_sample,
             database::commands::open_database_folder,
             whisper_engine::commands::open_models_folder,
             // Onboarding commands

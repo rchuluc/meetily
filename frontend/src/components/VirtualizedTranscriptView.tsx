@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TranscriptSegmentData } from "@/types";
 
 export interface VirtualizedTranscriptViewProps {
+    renderSpeaker?: (id: string) => React.ReactNode;
     /** Transcript segments to display */
     segments: TranscriptSegmentData[];
     /** Whether recording is in progress */
@@ -65,6 +66,7 @@ function cleanStopWords(text: string): string {
 
 // Memoized transcript segment component
 const TranscriptSegment = memo(function TranscriptSegment({
+    speaker,
     id,
     timestamp,
     text,
@@ -72,6 +74,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
     isStreaming,
     showConfidence,
 }: {
+    speaker?: React.ReactNode;
     id: string;
     timestamp: number;
     text: string;
@@ -82,7 +85,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
     const displayText = cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text);
 
     return (
-        <div id={`segment-${id}`} className="mb-3">
+        <div id={`segment-${id}`} className="pb-3">
             <div className="flex items-start gap-2">
                 <Tooltip>
                     <TooltipTrigger>
@@ -97,6 +100,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
                     </TooltipContent>
                 </Tooltip>
                 <div className="flex-1">
+                    {speaker}
                     {isStreaming ? (
                         <div className="bg-gray-100 border border-gray-200 rounded-lg px-3 py-2">
                             <p className="text-base text-gray-800 leading-relaxed">{displayText}</p>
@@ -111,6 +115,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
 });
 
 export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps> = ({
+    renderSpeaker,
     segments,
     isRecording = false,
     isPaused = false,
@@ -136,6 +141,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     // Setup virtualizer for efficient rendering of large lists
     const virtualizer = useVirtualizer({
         count: segments.length,
+        getItemKey: useCallback((index: number) => segments[index].id, [segments]),
         getScrollElement: () => scrollRef.current,
         estimateSize: () => 60, // Estimated height per segment
         overscan: 10, // Render extra items above/below viewport
@@ -222,6 +228,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
 
     // Use simple rendering for small lists, virtualization for large lists
     const useVirtualization = segments.length >= VIRTUALIZATION_THRESHOLD;
+    const virtualRows = virtualizer.getVirtualItems();
+    const lastRow = virtualRows[virtualRows.length - 1];
 
     return (
         <div ref={scrollRef} className="flex flex-col h-full overflow-y-auto px-4 py-2">
@@ -267,12 +275,11 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                 <>
                     <div
                         style={{
-                            height: virtualizer.getTotalSize(),
-                            width: "100%",
-                            position: "relative",
+                            paddingTop: virtualRows[0]?.start ?? 0,
+                            paddingBottom: Math.max(0, virtualizer.getTotalSize() - (lastRow?.end ?? 0)),
                         }}
                     >
-                        {virtualizer.getVirtualItems().map((virtualRow) => {
+                        {virtualRows.map((virtualRow) => {
                             const segment = segments[virtualRow.index];
                             const isStreaming = streamingSegmentId === segment.id;
 
@@ -281,15 +288,9 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                     key={segment.id}
                                     data-index={virtualRow.index}
                                     ref={virtualizer.measureElement}
-                                    style={{
-                                        position: "absolute",
-                                        top: 0,
-                                        left: 0,
-                                        width: "100%",
-                                        transform: `translateY(${virtualRow.start}px)`,
-                                    }}
                                 >
                                     <TranscriptSegment
+                                        speaker={renderSpeaker?.(segment.id)}
                                         id={segment.id}
                                         timestamp={segment.timestamp}
                                         text={getDisplayText(segment)}
@@ -346,6 +347,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                     transition={{ duration: 0.15 }}
                                 >
                                     <TranscriptSegment
+                                        speaker={renderSpeaker?.(segment.id)}
                                         id={segment.id}
                                         timestamp={segment.timestamp}
                                         text={getDisplayText(segment)}

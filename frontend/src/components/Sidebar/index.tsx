@@ -1,7 +1,8 @@
 'use client';
 
+import { DEFAULT_WHISPER_MODEL } from '@/constants/modelDefaults';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, RefreshCw } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
 import type { CurrentMeeting } from '@/components/Sidebar/SidebarProvider';
@@ -56,6 +57,7 @@ const Sidebar: React.FC = () => {
     isSearching,
     meetings,
     setMeetings,
+    refetchMeetings,
     serverAddress
   } = useSidebar();
 
@@ -74,8 +76,8 @@ const Sidebar: React.FC = () => {
     ollamaEndpoint: null
   });
   const [transcriptModelConfig, setTranscriptModelConfig] = useState<TranscriptModelProps>({
-    provider: 'parakeet',
-    model: 'parakeet-tdt-0.6b-v3-int8',
+    provider: 'localWhisper',
+    model: DEFAULT_WHISPER_MODEL,
   });
   const [settingsSaveSuccess, setSettingsSaveSuccess] = useState<boolean | null>(null);
 
@@ -594,7 +596,21 @@ const Sidebar: React.FC = () => {
                 <Calendar className="w-4 h-4 mr-2" />
               ) : null}
               <span className={depth === 0 ? "" : "font-medium"}>{item.title}</span>
-              <div className="ml-auto">
+              <div className="ml-auto flex items-center gap-2">
+                {item.id === 'meetings' && (
+                  <button
+                    type="button"
+                    className="rounded p-1 hover:bg-gray-100"
+                    aria-label="Refresh meetings"
+                    title="Refresh meetings"
+                    onClick={e => {
+                      e.stopPropagation();
+                      void refetchMeetings();
+                    }}
+                  >
+                    <RefreshCw className="h-4 w-4 text-gray-500" />
+                  </button>
+                )}
                 {isExpanded ? (
                   <ChevronDown className="w-4 h-4 text-gray-500" />
                 ) : (

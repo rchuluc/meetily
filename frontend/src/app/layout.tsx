@@ -77,6 +77,23 @@ export default function RootLayout({
   const [importFilePath, setImportFilePath] = useState<string | null>(null)
 
   useEffect(() => {
+    const unlisten = listen<{meetingId: string; title: string; stage: string; error: string | null}>(
+      'speaker-analysis-status', ({payload}) => {
+        const options = { id: `speaker-analysis:${payload.meetingId}`, description: payload.title };
+        switch (payload.stage) {
+          case 'queued': toast.info('Speaker analysis queued', options); break;
+          case 'detecting': toast.info('Identifying speakers…', options); break;
+          case 'aligning': toast.info('Aligning words to speakers…', options); break;
+          case 'complete': toast.success('Speaker analysis complete', options); break;
+          case 'failed': toast.error(`Speaker analysis failed: ${payload.title}`, {
+            ...options, description: payload.error ?? 'Your transcript is saved.',
+          }); break;
+        }
+      });
+    return () => { void unlisten.then(stop => stop()); };
+  }, []);
+
+  useEffect(() => {
     // Check onboarding status first
     invoke<{ completed: boolean } | null>('get_onboarding_status')
       .then((status) => {

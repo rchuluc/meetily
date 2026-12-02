@@ -5,6 +5,7 @@ import { TranscriptView } from '@/components/TranscriptView';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useMemo } from 'react';
+import { SpeakerReview } from './SpeakerReview';
 
 interface TranscriptPanelProps {
   transcripts: Transcript[];
@@ -64,24 +65,11 @@ export function TranscriptPanel({
     }));
   }, [transcripts, usePagination, segments]);
 
-  return (
-    <div className="flex h-full min-w-0 w-full bg-white flex-col relative @container">
-      {/* Title area */}
-      <div className="p-4 border-b border-gray-200">
-        <TranscriptButtonGroup
-          transcriptCount={usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
-          onCopyTranscript={onCopyTranscript}
-          onOpenMeetingFolder={onOpenMeetingFolder}
-          meetingId={meetingId}
-          meetingFolderPath={meetingFolderPath}
-          onRefetchTranscripts={onRefetchTranscripts}
-        />
-      </div>
-
-      {/* Transcript content - use virtualized view for better performance */}
+  const transcriptView = (display: TranscriptSegmentData[], renderSpeaker?: (id: string) => React.ReactNode) => (
       <div className="flex-1 overflow-hidden pb-4">
         <VirtualizedTranscriptView
-          segments={convertedSegments}
+          renderSpeaker={renderSpeaker}
+          segments={display}
           isRecording={isRecording}
           isPaused={false}
           isProcessing={false}
@@ -96,6 +84,21 @@ export function TranscriptPanel({
           onLoadMore={onLoadMore}
         />
       </div>
+  );
+  return (
+    <div className="flex h-full min-w-0 w-full bg-white flex-col relative @container">
+      <div className="p-4 border-b border-gray-200">
+        <TranscriptButtonGroup
+          transcriptCount={usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
+          onCopyTranscript={onCopyTranscript}
+          onOpenMeetingFolder={onOpenMeetingFolder}
+          meetingId={meetingId}
+          meetingFolderPath={meetingFolderPath}
+          onRefetchTranscripts={onRefetchTranscripts}
+        />
+      </div>
+      {meetingId ? <SpeakerReview key={meetingId} meetingId={meetingId}
+        segments={convertedSegments} transcriptRevision={convertedSegments[0]?.id}>{transcriptView}</SpeakerReview> : transcriptView(convertedSegments)}
 
       {/* Custom prompt input at bottom of transcript section */}
       {!isRecording && convertedSegments.length > 0 && (

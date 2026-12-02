@@ -66,14 +66,55 @@ def list_meetings(tag: str | None = None, offset: int = 0, limit: int = 25) -> d
 
 @server.tool()
 def read_transcript(meeting_id: str, offset: int = 0, limit: int = 50) -> dict:
-    """Read chronological transcript segments. Continue at next_offset until null."""
+    """Read chronological segments. speaker is the audio source. speaker_name is a
+    person's label; voice_match is automatic, confirmed is user-labeled. Null
+    means no single speaker is assigned. speakers_present lists voices in a mixed
+    segment, not which individual said each word. Continue at next_offset until null."""
     with closing(connect()) as db:
         if not db.execute("SELECT 1 FROM meetings WHERE id = ?", (meeting_id,)).fetchone():
             raise ValueError("Meeting not found.")
-        return page(db, """
-            SELECT timestamp, audio_start_time, speaker, transcript FROM transcripts
-            WHERE meeting_id = ? ORDER BY audio_start_time, timestamp, rowid LIMIT ? OFFSET ?
-        """, (meeting_id,), offset, limit)
+        has_labels = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='view' AND name='transcript_speaker_labels'"
+        ).fetchone()
+        fields = "NULL AS speaker_number, NULL AS speaker_name, NULL AS attribution"
+        join = ""
+        params = (meeting_id,)
+        if has_labels:
+            fields = "l.number AS speaker_number, l.name AS speaker_name, l.attribution"
+            join = """LEFT JOIN (SELECT * FROM transcript_speaker_labels WHERE meeting_id=?)
+                      l ON l.transcript_id=t.id"""
+            params = (meeting_id, meeting_id)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='view' AND name='speaker_transcript_rows'").fetchone():
+            estimated = "0"
+            if any(row['name'] == 'estimated' for row in db.execute('PRAGMA table_info(speaker_fragments)')):
+                estimated = """EXISTS (SELECT 1 FROM speaker_fragments f WHERE f.id =
+                    CAST(substr(r.id,14) AS INTEGER) AND r.id LIKE 'speaker-part:%' AND f.estimated=1)"""
+            result = page(db, f"""
+                SELECT id,timestamp,audio_start_time,audio_end_time,speaker,transcript,
+                       speaker_number,speaker_name,attribution,{estimated} AS assignment_estimated
+                FROM speaker_transcript_rows r WHERE meeting_id=?
+                ORDER BY audio_start_time,original_order,ordinal LIMIT ? OFFSET ?
+            """, (meeting_id,), offset, limit)
+        else:
+            result = page(db, f"""
+            SELECT t.id, t.timestamp, t.audio_start_time, t.speaker, t.transcript, {fields}
+            FROM transcripts t {join} WHERE t.meeting_id = ?
+            ORDER BY t.audio_start_time, t.timestamp, t.rowid LIMIT ? OFFSET ?
+            """, params, offset, limit)
+        mixed = {}
+        ids = [item['id'] for item in result['items'] if item['speaker_number'] is None]
+        if ids and db.execute("SELECT 1 FROM sqlite_master WHERE type='view' AND name='transcript_mixed_voices'").fetchone():
+            placeholders = ','.join('?' for _ in ids)
+            for row in db.execute(f"""
+                SELECT v.transcript_id, s.number AS speaker_number, s.name AS speaker_name, s.attribution
+                FROM transcript_mixed_voices v JOIN meeting_speakers s ON s.id=v.speaker_id
+                WHERE v.meeting_id=? AND v.transcript_id IN ({placeholders}) ORDER BY s.number
+            """, (meeting_id, *ids)):
+                voice = dict(row)
+                mixed.setdefault(voice.pop('transcript_id'), []).append(voice)
+        for item in result['items']:
+            item['speakers_present'] = mixed.get(item.pop('id'), [])
+        return result
 
 
 @server.tool()

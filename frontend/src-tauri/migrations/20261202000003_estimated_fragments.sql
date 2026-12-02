@@ -1,0 +1,1 @@
+ALTER TABLE speaker_fragments ADD COLUMN estimated INTEGER NOT NULL DEFAULT 0;
