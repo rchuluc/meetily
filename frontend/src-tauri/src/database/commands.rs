@@ -49,6 +49,92 @@ pub async fn list_meeting_tags(state: tauri::State<'_, AppState>) -> Result<Vec<
         .map_err(|e| format!("Could not load available tags: {e}"))
 }
 
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingTagAssignment {
+    meeting_id: String,
+    tag: String,
+}
+
+#[tauri::command]
+pub async fn list_meeting_tag_assignments(
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<MeetingTagAssignment>, String> {
+    sqlx::query_as::<_, MeetingTagAssignment>(
+        "SELECT meeting_id, tag FROM meeting_tags ORDER BY meeting_id, tag",
+    )
+    .fetch_all(state.db_manager.pool())
+    .await
+    .map_err(|e| format!("Could not load meeting folders: {e}"))
+}
+
+fn valid_tag_name(name: &str) -> Result<&str, String> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 80 || name.contains(',') {
+        return Err("Use a folder name of 1–80 characters without commas.".into());
+    }
+    Ok(name)
+}
+
+#[tauri::command]
+pub async fn create_meeting_tag(
+    state: tauri::State<'_, AppState>,
+    name: String,
+) -> Result<(), String> {
+    let name = valid_tag_name(&name)?;
+    sqlx::query("INSERT INTO tag_catalog (name) VALUES (?)")
+        .bind(name)
+        .execute(state.db_manager.pool())
+        .await
+        .map_err(|_| "That folder already exists or could not be created.".to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn rename_meeting_tag(
+    state: tauri::State<'_, AppState>,
+    old_name: String,
+    new_name: String,
+) -> Result<(), String> {
+    let new_name = valid_tag_name(&new_name)?;
+    let mut tx = state.db_manager.pool().begin().await.map_err(|e| e.to_string())?;
+    let changed = sqlx::query("UPDATE tag_catalog SET name = ? WHERE name = ?")
+        .bind(new_name)
+        .bind(&old_name)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "That folder name is already in use.".to_string())?;
+    if changed.rows_affected() == 0 {
+        return Err("Folder not found.".into());
+    }
+    sqlx::query("UPDATE meeting_tags SET tag = ? WHERE tag = ?")
+        .bind(new_name)
+        .bind(&old_name)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("Could not rename meeting tags: {e}"))?;
+    tx.commit().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn delete_meeting_tag(
+    state: tauri::State<'_, AppState>,
+    name: String,
+) -> Result<(), String> {
+    let mut tx = state.db_manager.pool().begin().await.map_err(|e| e.to_string())?;
+    sqlx::query("DELETE FROM meeting_tags WHERE tag = ?")
+        .bind(&name)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::query("DELETE FROM tag_catalog WHERE name = ?")
+        .bind(&name)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    tx.commit().await.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn get_meeting_tags(
     state: tauri::State<'_, AppState>,
