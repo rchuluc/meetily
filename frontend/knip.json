@@ -1,0 +1,7 @@
+{
+  "entry": [
+    "tests/**/*.{test,spec}.{js,mjs,ts,tsx}",
+    "scripts/auto-detect-gpu.js",
+    "eslint.config.mjs"
+  ]
+}

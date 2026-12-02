@@ -42,7 +42,7 @@ graph TD
 
 ## Frontend and Native Communication
 
-The supported application uses Tauri commands and events, not a separate FastAPI service. The Python/FastAPI, Docker, and standalone whisper-server code under `backend/` is an unsupported legacy archive.
+The supported application uses Tauri commands and events, not a separate FastAPI service. The former Python/FastAPI, Docker, and standalone whisper-server implementation has been removed. Existing users can still import databases from older Python installations.
 
 - Frontend code calls Rust commands with `invoke` from `@tauri-apps/api/core`. Command registration lives in [lib.rs](../frontend/src-tauri/src/lib.rs); implementations delegate to the relevant Rust service.
 - Rust emits events through Tauri, and frontend listeners update React state. Check the current command arguments and event payloads before changing either side of the interface.
