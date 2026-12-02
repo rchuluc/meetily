@@ -87,8 +87,8 @@ export function TranscriptPanel({
       </div>
   );
   return (
-    <div className="flex h-full min-w-0 w-full bg-white flex-col relative @container">
-      <div className="p-4 border-b border-gray-200">
+    <div className="flex h-full min-w-0 w-full bg-background flex-col relative @container">
+      <div className="p-4 border-b border-border">
         <TranscriptButtonGroup
           transcriptCount={usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
           onCopyTranscript={onCopyTranscript}
@@ -103,7 +103,7 @@ export function TranscriptPanel({
 
       {/* Custom prompt input at bottom of transcript section */}
       {!isRecording && convertedSegments.length > 0 && (
-        <div className="p-1 border-t border-gray-200">
+        <div className="p-1 border-t border-border">
           <Textarea
             aria-label="Context for AI summary"
             placeholder="Add context for AI summary. For example people involved, meeting overview, objective etc..."

@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 export default function Home() {
   // Local page state (not moved to contexts)
   const [isRecording, setIsRecordingState] = useState(false);
-  const [barHeights, setBarHeights] = useState(['58%', '76%', '58%']);
+  const [barHeights, setBarHeights] = useState(['12px', '20px', '14px']);
   const [showRecoveryDialog, setShowRecoveryDialog] = useState(false);
 
   // Use contexts for state management
@@ -189,7 +189,7 @@ export default function Home() {
   const isProcessingStop = status === RecordingStatus.PROCESSING_TRANSCRIPTS || isProcessing;
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex h-screen min-w-0 flex-col bg-background">
       {/* All Modals supported*/}
       <SettingsModals
         modals={modals}
@@ -206,7 +206,21 @@ export default function Home() {
         onDelete={deleteRecoverableMeeting}
         onLoadPreview={loadMeetingTranscripts}
       />
-      <div className="flex flex-1 overflow-hidden">
+      <header className="flex min-h-20 shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Recording workspace</p>
+          <h1 className="truncate text-xl font-semibold text-foreground">
+            {recordingState.isRecording ? meetingTitle || 'Untitled meeting' : 'New recording'}
+          </h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 text-sm" role="status" aria-live="polite">
+          <span className={`size-2 rounded-full ${recordingState.isRecording ? 'bg-red-500' : 'bg-muted-foreground'}`} aria-hidden="true" />
+          <span className="font-medium text-foreground">
+            {isStopping ? 'Stopping' : recordingState.isPaused ? 'Paused' : recordingState.isRecording ? 'Recording' : isProcessingStop || isSaving ? 'Processing' : 'Ready'}
+          </span>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <TranscriptPanel
           isProcessingStop={isProcessingStop}
           isStopping={isStopping}
@@ -217,32 +231,26 @@ export default function Home() {
         {(hasMicrophone || isRecording) &&
           status !== RecordingStatus.PROCESSING_TRANSCRIPTS &&
           status !== RecordingStatus.SAVING && (
-            <div className="fixed bottom-12 left-0 right-0 z-10">
-              <div
-                className="flex justify-center pl-8 transition-[margin] duration-300"
-                style={{
-                  marginLeft: sidebarCollapsed ? '4rem' : '16rem'
-                }}
-              >
-                <div className="w-2/3 max-w-[750px] flex justify-center">
-                  <div className="bg-white rounded-full shadow-lg flex items-center">
-                    <RecordingControls
-                      isRecording={recordingState.isRecording}
-                      onRecordingStop={(callApi = true) => handleRecordingStop(callApi)}
-                      onRecordingStart={handleRecordingStart}
-                      onTranscriptReceived={() => { }} // Not actually used by RecordingControls
-                      onStopInitiated={() => setIsStopping(true)}
-                      barHeights={barHeights}
-                      onTranscriptionError={(message) => {
-                        showModal('errorAlert', message);
-                      }}
-                      isRecordingDisabled={isRecordingDisabled}
-                      isParentProcessing={isProcessingStop}
-                      selectedDevices={selectedDevices}
-                      meetingName={meetingTitle}
-                    />
-                  </div>
-                </div>
+            <div className="z-10 shrink-0 border-t border-border bg-card px-6 py-3">
+              <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+                <p className="hidden text-xs text-muted-foreground sm:block">
+                  {recordingState.isRecording ? 'Audio capture is active' : 'Your transcript appears here as you speak'}
+                </p>
+                <RecordingControls
+                  isRecording={recordingState.isRecording}
+                  onRecordingStop={(callApi = true) => handleRecordingStop(callApi)}
+                  onRecordingStart={handleRecordingStart}
+                  onTranscriptReceived={() => { }} // Not actually used by RecordingControls
+                  onStopInitiated={() => setIsStopping(true)}
+                  barHeights={barHeights}
+                  onTranscriptionError={(message) => {
+                    showModal('errorAlert', message);
+                  }}
+                  isRecordingDisabled={isRecordingDisabled}
+                  isParentProcessing={isProcessingStop}
+                  selectedDevices={selectedDevices}
+                  meetingName={meetingTitle}
+                />
               </div>
             </div>
           )}

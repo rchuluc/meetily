@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useReducer, startTransition, useEffect, useState, memo } from "react";
+import { useCallback, useRef, useReducer, startTransition, useEffect, useState, memo, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
 import { useTranscriptStreaming } from "@/hooks/useTranscriptStreaming";
@@ -11,6 +11,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TranscriptSegmentData } from "@/types";
 
 export interface VirtualizedTranscriptViewProps {
+    /** Optional shared scroll target for the live transcript context */
+    scrollContainerRef?: RefObject<HTMLDivElement>;
     renderSpeaker?: (id: string) => React.ReactNode;
     /** Transcript segments to display */
     segments: TranscriptSegmentData[];
@@ -85,11 +87,11 @@ const TranscriptSegment = memo(function TranscriptSegment({
     const displayText = cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text);
 
     return (
-        <div id={`segment-${id}`} className="pb-3">
-            <div className="flex items-start gap-2">
+        <div id={`segment-${id}`} className="border-b border-border/70 py-3 last:border-0">
+            <div className="flex items-start gap-4">
                 <Tooltip>
                     <TooltipTrigger>
-                        <span className="text-xs text-gray-400 mt-1 flex-shrink-0 min-w-[50px]">
+                         <span className="mt-1 min-w-[50px] flex-shrink-0 font-mono text-xs text-muted-foreground">
                             {formatRecordingTime(timestamp)}
                         </span>
                     </TooltipTrigger>
@@ -102,11 +104,11 @@ const TranscriptSegment = memo(function TranscriptSegment({
                 <div className="flex-1">
                     {speaker}
                     {isStreaming ? (
-                        <div className="bg-gray-100 border border-gray-200 rounded-lg px-3 py-2">
-                            <p className="text-base text-gray-800 leading-relaxed">{displayText}</p>
+                         <div className="border border-border bg-card px-3 py-2">
+                             <p className="text-sm leading-relaxed text-foreground">{displayText}</p>
                         </div>
                     ) : (
-                        <p className="text-base text-gray-800 leading-relaxed">{displayText}</p>
+                         <p className="text-sm leading-relaxed text-foreground">{displayText}</p>
                     )}
                 </div>
             </div>
@@ -115,6 +117,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
 });
 
 export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps> = ({
+    scrollContainerRef,
     renderSpeaker,
     segments,
     isRecording = false,
@@ -131,7 +134,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     onLoadMore,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
-    const scrollRef = useRef<HTMLDivElement>(null);
+    const internalScrollRef = useRef<HTMLDivElement>(null);
+    const scrollRef = scrollContainerRef ?? internalScrollRef;
     // Ref for infinite scroll trigger element
     const loadMoreTriggerRef = useRef<HTMLDivElement>(null);
 
@@ -232,11 +236,11 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     const lastRow = virtualRows[virtualRows.length - 1];
 
     return (
-        <div ref={scrollRef} className="flex flex-col h-full overflow-y-auto px-4 py-2">
+        <div ref={scrollRef} className="flex flex-col h-full overflow-y-auto px-6 py-2">
             {/* Recording Status Bar - Sticky at top, always visible when recording */}
             <AnimatePresence>
                 {isRecording && (
-                    <div className="sticky top-0 z-10 bg-white pb-2">
+                     <div className="sticky top-0 z-10 bg-background pb-2">
                         <RecordingStatusBar isPaused={isPaused} />
                     </div>
                 )}
@@ -249,14 +253,14 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="text-center text-gray-500 mt-8"
+                     className="mt-16 text-center text-muted-foreground"
                 >
                     {isRecording ? (
                         <>
                             <div className="flex items-center justify-center mb-3">
-                                <div className={`w-3 h-3 rounded-full ${isPaused ? 'bg-orange-500' : 'bg-blue-500 animate-pulse'}`}></div>
+                                 <div className={`size-2 ${isPaused ? 'bg-amber-500' : 'bg-primary'}`} aria-hidden="true"></div>
                             </div>
-                            <p className="text-sm text-gray-600">
+                             <p className="text-sm text-foreground">
                                 {isPaused ? 'Recording paused' : 'Listening for speech...'}
                             </p>
                             <p className="text-xs mt-1 text-gray-400">

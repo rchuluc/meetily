@@ -32,6 +32,7 @@ import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '../ui/input-group';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface SidebarItem {
   id: string;
@@ -541,6 +542,7 @@ const Sidebar: React.FC = () => {
             </TooltipContent>
           </Tooltip>
 
+          <ThemeToggle />
         </div>
       </TooltipProvider>
     );
@@ -568,9 +570,9 @@ const Sidebar: React.FC = () => {
       <div key={item.id}>
         <div
           className={`flex items-center transition-all duration-150 group ${item.type === 'folder' && depth === 0
-            ? 'p-3 text-lg font-semibold h-10 mx-3 mt-3 rounded-lg'
-            : `px-3 py-2 my-0.5 rounded-md text-sm ${isActive ? 'bg-blue-100 text-blue-700 font-medium' :
-              hasTranscriptMatch ? 'bg-yellow-50' : 'hover:bg-gray-50'
+            ? 'p-3 text-sm font-semibold h-10 mx-3 mt-3'
+            : `px-3 py-2 my-0.5 text-sm ${isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' :
+              hasTranscriptMatch ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent'
             } cursor-pointer`
             }`}
           style={item.type === 'folder' && depth === 0 ? {} : { paddingLeft }}
@@ -602,25 +604,25 @@ const Sidebar: React.FC = () => {
               <span className={`flex-1 ${depth === 0 ? "" : "font-medium"}`}>{item.title}</span>
               <span className="flex items-center gap-2">
                 {isExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-gray-500" />
+                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-gray-500" />
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 )}
               </span>
               {searchQuery && item.id === 'meetings' && isSearching && (
-                <span className="ml-2 text-xs text-blue-500 animate-pulse">Searching...</span>
+                  <span className="ml-2 text-xs text-primary-text">Searching...</span>
               )}
             </>
           ) : (
             <span className="flex w-full flex-col">
               <span className="flex w-full items-center">
                 {isMeetingItem ? (
-                  <span className="flex size-6 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 mr-2">
-                    <File className="w-3.5 h-3.5 text-gray-600" />
+                  <span className="flex size-6 flex-shrink-0 items-center justify-center bg-muted mr-2">
+                    <File className="w-3.5 h-3.5 text-muted-foreground" />
                   </span>
                 ) : (
-                  <span className="flex size-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 mr-2">
-                    <Plus className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="flex size-6 flex-shrink-0 items-center justify-center bg-muted mr-2">
+                    <Plus className="w-3.5 h-3.5 text-foreground" />
                   </span>
                 )}
                 <span className="flex-1 break-words">{item.title}</span>
@@ -628,8 +630,8 @@ const Sidebar: React.FC = () => {
 
               {/* Show transcript match snippet if available */}
               {hasTranscriptMatch && (
-                <span className="mt-1 ml-8 line-clamp-2 rounded border border-yellow-100 bg-yellow-50 p-1.5 text-xs text-gray-500">
-                  <span className="font-medium text-yellow-600">Match:</span> {matchingResult.matchContext}
+                <span className="mt-1 ml-8 line-clamp-2 border border-sidebar-border bg-sidebar-accent p-1.5 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">Match:</span> {matchingResult.matchContext}
                 </span>
               )}
             </span>
@@ -671,8 +673,7 @@ const Sidebar: React.FC = () => {
         type="button" variant="outline" size="icon"
         aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         onClick={toggleCollapse}
-        className="absolute -right-6 top-20 z-50 rounded-full"
-        style={{ transform: 'translateX(50%)' }}
+        className="absolute -right-4 top-5 z-50 bg-sidebar"
       >
         {isCollapsed ? (
           <ChevronRightCircle className="w-6 h-6" />
@@ -682,11 +683,11 @@ const Sidebar: React.FC = () => {
       </Button>
 
       <div
-        className={`h-screen bg-white border-r shadow-sm flex flex-col transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'
+        className={`h-screen bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col transition-[width] duration-200 ${isCollapsed ? 'w-16' : 'w-64'
           }`}
       >
         {/*  Header with traffic light spacing */}
-        <div className="flex-shrink-0 h-22 flex items-center">
+        <div className="flex-shrink-0 border-b border-sidebar-border pt-5">
 
           {/* Title container */}
 
@@ -694,10 +695,11 @@ const Sidebar: React.FC = () => {
 
           <div className="flex-1">
             {!isCollapsed && (
-              <div className="p-3">
-                <div className="relative mb-1">
+              <div className="px-3 pb-3">
+                <div className="mb-5 px-2 text-sm font-bold tracking-[0.16em] text-sidebar-foreground">MEETILY</div>
+                <div className="relative">
                   <InputGroup >
-                    <InputGroupInput placeholder='Search meeting content...' value={searchQuery}
+                    <InputGroupInput aria-label="Search meetings and transcripts" placeholder='Search meetings...' value={searchQuery}
                       onChange={(e) => handleSearchChange(e.target.value)}
                     />
                     <InputGroupAddon>
@@ -726,7 +728,7 @@ const Sidebar: React.FC = () => {
             {!isCollapsed && (
               <Button type="button" variant="ghost"
                 onClick={() => router.push('/')}
-                className="mx-3 mt-3 h-10 w-[calc(100%-1.5rem)] justify-start p-3 text-lg font-semibold"
+                className={`mx-3 mt-3 h-9 w-[calc(100%-1.5rem)] justify-start px-3 text-sm font-medium ${pathname === '/' ? 'bg-sidebar-accent text-sidebar-accent-foreground' : ''}`}
               >
                 <Home className="w-4 h-4 mr-2" />
                 <span>Home</span>
@@ -743,12 +745,12 @@ const Sidebar: React.FC = () => {
                 {filteredSidebarItems.filter(item => item.type === 'folder').map(item => (
                   <div key={item.id}>
                     <div
-                      className="flex items-center transition-all duration-150 p-3 text-lg font-semibold h-10 mx-3 mt-3 rounded-lg"
+                      className="flex items-center p-3 text-xs font-semibold uppercase tracking-wider h-10 mx-3 mt-3"
                     >
-                      <NotebookPen className="w-4 h-4 mr-2 text-gray-600" />
-                      <span className="text-gray-700">{item.title}</span>
+                      <NotebookPen className="w-4 h-4 mr-2 text-muted-foreground" />
+                      <span className="text-sidebar-foreground">{item.title}</span>
                       {searchQuery && item.id === 'meetings' && isSearching && (
-                        <span className="ml-2 text-xs text-blue-500 animate-pulse">Searching...</span>
+                        <span className="ml-2 text-xs text-primary-text">Searching...</span>
                       )}
                     </div>
                   </div>
@@ -774,9 +776,9 @@ const Sidebar: React.FC = () => {
         {/* Footer */}
         {!isCollapsed && (
 
-          <div className="flex-shrink-0 p-2 border-t border-gray-100">
+          <div className="flex-shrink-0 p-3 border-t border-sidebar-border">
             <Button
-              type="button" variant="destructive"
+              type="button" variant="default"
               onClick={handleRecordingToggle}
               disabled={isRecording}
               className="w-full"
@@ -805,16 +807,15 @@ const Sidebar: React.FC = () => {
               </Button>
             )}
 
-            <Button
-              type="button" variant="secondary"
-              onClick={() => router.push('/settings')}
-              className="my-1 w-full"
-            >
-              <Settings className="w-4 h-4 mr-2" />
-              <span>Settings</span>
-            </Button>
-            <div className="w-full flex items-center justify-center px-3 py-1 text-xs text-gray-400">
-              v0.1.0
+            <div className="mt-3 flex items-center justify-between border-t border-sidebar-border pt-2">
+              <Button
+                type="button" variant="ghost" size="sm"
+                onClick={() => router.push('/settings')}
+              >
+                <Settings className="w-4 h-4" />
+                <span>Settings</span>
+              </Button>
+              <ThemeToggle />
             </div>
           </div>
         )}

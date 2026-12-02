@@ -343,18 +343,18 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
   return (
     <TooltipProvider>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-card-foreground shadow-lg">
+        <div className="flex items-center gap-2 text-card-foreground" role="group" aria-label="Recording controls">
           {(isProcessing || isGloballyStopping) && !isParentProcessing ? (
             <div className="flex items-center gap-2">
               <Spinner />
-              <span className="text-sm text-muted-foreground">Processing recording...</span>
+              <span className="text-sm text-muted-foreground" role="status">Processing recording...</span>
             </div>
           ) : (
             <>
               {showPlayback ? (
                 <>
-                  <Button type="button" variant="destructive" size="icon-lg"
-                    aria-label="Start recording"
+                          <Button type="button" variant="default" size="lg"
+                            aria-label="Start recording"
                     onClick={handleStartRecording}
                     className="rounded-full"
                   >
@@ -393,12 +393,12 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                             handleStartRecording();
                           }}
                           disabled={isStarting || isProcessing || isRecordingDisabled || isValidatingModel || isStartingRecording}
-                           className="relative size-12 rounded-full"
+                           className="min-w-36"
                         >
                           {isValidatingModel || isStartingRecording ? (
                              <Spinner />
                           ) : (
-                            <Mic size={20} />
+                             <><Mic size={18} aria-hidden="true" /><span>Start recording</span></>
                           )}
                          </Button>
                       </TooltipTrigger>
@@ -411,7 +411,7 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                     <>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                           <Button type="button" variant="outline" size="icon-lg"
+                            <Button type="button" variant="outline" size="sm"
                              aria-label={isPaused ? 'Resume recording' : 'Pause recording'}
                             onClick={() => {
                               if (isPaused) {
@@ -423,11 +423,12 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                               }
                             }}
                             disabled={isPausing || isResuming || isStopping}
-                             className="relative rounded-full"
+                              className="relative"
                           >
-                            {isPaused ? <Play size={16} /> : <Pause size={16} />}
+                             {isPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+                             <span>{isPaused ? 'Resume' : 'Pause'}</span>
                             {(isPausing || isResuming) && (
-                              <div className="absolute -top-8 text-gray-600 font-medium text-xs">
+                               <div className="absolute -top-8 text-muted-foreground font-medium text-xs">
                                 {isPausing ? 'Pausing...' : 'Resuming...'}
                               </div>
                             )}
@@ -440,18 +441,19 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                           <Button type="button" variant="destructive" size="icon-lg"
+                            <Button type="button" variant="destructive" size="sm"
                              aria-label="Stop recording"
                             onClick={() => {
                               Analytics.trackButtonClick('stop_recording', 'recording_controls');
                               handleStopRecording();
                             }}
                             disabled={isStopping || isPausing || isResuming || isStartingRecording}
-                             className="relative rounded-full"
+                              className="relative"
                           >
-                            <Square size={16} />
+                             <Square size={16} aria-hidden="true" />
+                             <span>Stop</span>
                             {isStopping && (
-                              <div className="absolute -top-8 text-gray-600 font-medium text-xs">
+                               <div className="absolute -top-8 text-muted-foreground font-medium text-xs">
                                 Stopping...
                               </div>
                             )}
@@ -464,16 +466,16 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                     </>
                   )}
 
-                  <div className="flex items-center space-x-1 mx-4">
+                   <div className="flex items-center space-x-1 pl-2" aria-hidden="true">
                     {barHeights.map((height, index) => (
                       <div
                         key={index}
-                        className={`w-1 rounded-full transition-all duration-200 ${isPaused ? 'bg-orange-500' : 'bg-red-500'
-                          }`}
-                        style={{
-                          height: isRecording && !isPaused ? height : '4px',
-                          opacity: isPaused ? 0.6 : 1,
-                        }}
+                         className={`h-6 w-1 origin-center transition-transform duration-200 ${isPaused ? 'bg-amber-500' : 'bg-primary'
+                           }`}
+                         style={{
+                           transform: `scaleY(${isRecording && !isPaused ? Math.min(1, parseFloat(height) / 30) : 0.15})`,
+                           opacity: isPaused ? 0.6 : 1,
+                         }}
                       />
                     ))}
                   </div>
@@ -485,15 +487,15 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
 
         {/* Show validation status only */}
         {isValidatingModel && (
-          <div className="text-xs text-gray-600 text-center mt-2">
+          <div className="text-xs text-muted-foreground text-center mt-2" role="status">
             Validating speech recognition...
           </div>
         )}
 
         {/* Device error alert */}
         {deviceError && (
-          <Alert variant="destructive" className="mt-4 border-red-300 bg-red-50">
-            <AlertCircle className="h-5 w-5 text-red-600" />
+          <Alert variant="destructive" className="mt-4 border-destructive bg-background">
+            <AlertCircle className="h-5 w-5 text-destructive" />
              <Button type="button" variant="ghost" size="icon-sm"
               onClick={() => setDeviceError(null)}
               className="absolute right-3 top-3 text-destructive"
@@ -501,10 +503,10 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
             >
               <X aria-hidden="true" />
             </Button>
-            <AlertTitle className="text-red-800 font-semibold mb-2">
+            <AlertTitle className="text-foreground font-semibold mb-2">
               {deviceError.title}
             </AlertTitle>
-            <AlertDescription className="text-red-700">
+            <AlertDescription className="text-foreground">
               {deviceError.message.split('\n').map((line, i) => (
                 <div key={i} className={i > 0 ? 'ml-2' : ''}>
                   {line}
