@@ -2,13 +2,21 @@
 
 import { useEffect, useState, useRef } from "react"
 import { Switch } from "./ui/switch"
-import { FolderOpen } from "lucide-react"
+import { FolderOpen, Loader2 } from "lucide-react"
 import { invoke } from "@tauri-apps/api/core"
+import { getVersion } from "@tauri-apps/api/app"
 import Analytics from "@/lib/analytics"
 import AnalyticsConsentSwitch from "./AnalyticsConsentSwitch"
+import { UpdateDialog } from "./UpdateDialog"
+import { updateService, type UpdateInfo } from "@/services/updateService"
 import { useConfig, NotificationSettings } from "@/contexts/ConfigContext"
+import { toast } from "sonner"
 
 export function PreferenceSettings() {
+  const [version, setVersion] = useState("0.1.0");
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const {
     notificationSettings,
     storageLocations,
@@ -21,6 +29,28 @@ export function PreferenceSettings() {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [previousNotificationsEnabled, setPreviousNotificationsEnabled] = useState<boolean | null>(null);
   const hasTrackedViewRef = useRef(false);
+
+  useEffect(() => {
+    getVersion().then(setVersion).catch(console.error);
+  }, []);
+
+  const handleCheckForUpdates = async () => {
+    setIsChecking(true);
+    try {
+      const info = await updateService.checkForUpdates(true);
+      setUpdateInfo(info);
+      if (info.available) {
+        setShowUpdateDialog(true);
+      } else {
+        toast.success("You are running the latest version");
+      }
+    } catch (error) {
+      console.error("Failed to check for updates:", error);
+      toast.error("Failed to check for updates");
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   // Lazy load preferences on mount (only loads if not already cached)
   useEffect(() => {
@@ -219,6 +249,26 @@ export function PreferenceSettings() {
           </p>
         </div>
       </div>
+
+      {/* Updates Section */}
+      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Updates</h3>
+            <p className="text-sm text-gray-600">Meetily v{version}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCheckForUpdates}
+            disabled={isChecking}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isChecking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isChecking ? "Checking..." : "Check for Updates"}
+          </button>
+        </div>
+      </div>
+      <UpdateDialog open={showUpdateDialog} onOpenChange={setShowUpdateDialog} updateInfo={updateInfo} />
 
       {/* Analytics Section */}
       <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
