@@ -50,42 +50,27 @@ export function TranscriptPanel({
   );
 
   return (
-    <div ref={transcriptContainerRef} className="w-full border-r border-gray-200 bg-white flex flex-col overflow-y-auto">
-      {/* Title area - Sticky header */}
-      <div className="sticky top-0 z-10 bg-white p-4 border-gray-200">
-        <div className="flex flex-col space-y-3">
-          <div className="flex  flex-col space-y-2">
-            <div className="flex justify-center  items-center space-x-2">
-              <ButtonGroup>
-                {transcripts?.length > 0 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={copyTranscript}
-                    title="Copy Transcript"
-                  >
-                    <Copy />
-                    <span className='hidden md:inline'>
-                      Copy
-                    </span>
-                  </Button>
-                )}
-                {transcriptModelConfig.provider === "localWhisper" &&
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => showModal('languageSettings')}
-                    title="Language"
-                  >
-                    <GlobeIcon />
-                    <span className='hidden md:inline'>
-                      Language
-                    </span>
-                  </Button>
-                }
-              </ButtonGroup>
-            </div>
-          </div>
+    <section aria-label="Live transcript" className="flex min-h-0 w-full flex-1 flex-col bg-background">
+      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-3">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">Live transcript</h2>
+          <p className="text-xs text-muted-foreground">{transcripts.length} {transcripts.length === 1 ? 'segment' : 'segments'}</p>
+        </div>
+        <div className="flex items-center">
+          <ButtonGroup>
+            {transcripts?.length > 0 && (
+              <Button variant="outline" size="sm" onClick={copyTranscript} title="Copy Transcript">
+                <Copy />
+                <span className="hidden md:inline">Copy</span>
+              </Button>
+            )}
+            {transcriptModelConfig.provider === "localWhisper" && (
+              <Button variant="outline" size="sm" onClick={() => showModal('languageSettings')} title="Language">
+                <GlobeIcon />
+                <span className="hidden md:inline">Language</span>
+              </Button>
+            )}
+          </ButtonGroup>
         </div>
       </div>
 
@@ -102,10 +87,11 @@ export function TranscriptPanel({
       )}
 
       {/* Transcript content */}
-      <div className="pb-20">
-        <div className="flex justify-center">
-          <div className="w-2/3 max-w-[750px]">
+      <div className="min-h-0 flex-1">
+        <div className="mx-auto h-full max-w-4xl">
+          <div className="h-full">
             <VirtualizedTranscriptView
+              scrollContainerRef={transcriptContainerRef}
               segments={segments}
               isRecording={isRecording}
               isPaused={isPaused}
@@ -117,6 +103,6 @@ export function TranscriptPanel({
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
