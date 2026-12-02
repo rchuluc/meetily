@@ -13,15 +13,11 @@ A modern desktop application for recording, transcribing, and analyzing meetings
 ## Prerequisites
 
 ### For macOS:
-- Node.js (v18 or later)
-- Rust (latest stable)
-- pnpm (v9.15.9)
+- [mise](https://mise.jdx.dev/getting-started.html) (selects the Node.js, pnpm, Rust and CMake versions in the repository's `mise.toml`)
 - [Xcode Command Line Tools](https://developer.apple.com/download/all/?q=xcode)
 
 ### For Windows:
-- Node.js (v18 or later)
-- Rust (latest stable)
-- pnpm (v9.15.9)
+- [mise](https://mise.jdx.dev/getting-started.html) (selects the Node.js, pnpm, Rust and CMake versions in the repository's `mise.toml`)
 - Visual Studio Build Tools with C++ development tools
 - Windows 10 or later
 
@@ -38,7 +34,7 @@ A modern desktop application for recording, transcribing, and analyzing meetings
 
 ## Installation
 
-Use `pnpm install --frozen-lockfile` to install the committed dependency set. When intentionally changing dependencies, update and commit `pnpm-lock.yaml`; frozen installation fails when it is out of sync.
+Run `mise install` from the repository root, then `mise exec -- pnpm install --frozen-lockfile` from `frontend/` to install the committed dependency set. If your shell has activated mise, you can use `pnpm` directly. When intentionally changing dependencies, update and commit `pnpm-lock.yaml`; frozen installation fails when it is out of sync.
 
 ### For macOS:
 
@@ -47,14 +43,8 @@ Use `pnpm install --frozen-lockfile` to install the committed dependency set. Wh
    # Install Homebrew if not already installed
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    
-   # Install Node.js
-   brew install node
-   
-   # Install Rust
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   
-   # Install pnpm
-   npm install -g pnpm@9.15.9
+   # Install mise; from the repository root, run mise install after cloning
+   brew install mise
    
    # Install Xcode Command Line Tools
    xcode-select --install
@@ -63,32 +53,34 @@ Use `pnpm install --frozen-lockfile` to install the committed dependency set. Wh
 2. Clone the repository and navigate to the frontend directory:
    ```bash
    git clone https://github.com/Zackriya-Solutions/meeting-minutes
-   cd meeting-minutes/frontend
+   cd meeting-minutes
+   mise install
+   cd frontend
    ```
   
 
 3. Install dependencies:
    ```bash
-   pnpm install --frozen-lockfile
+   mise exec -- pnpm install --frozen-lockfile
    ```
 
 ### For Windows:
 
 1. Install prerequisites:
-   - Install [Node.js](https://nodejs.org/) (v18 or later)
-   - Install [Rust](https://www.rust-lang.org/tools/install)
-   - Install pnpm: `npm install -g pnpm@9.15.9`
+   - Install [mise](https://mise.jdx.dev/getting-started.html) to manage Node.js, pnpm, Rust and CMake
    - Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with C++ development tools
 
 2. Clone the repository and navigate to the frontend directory:
    ```cmd
    git clone https://github.com/Zackriya-Solutions/meeting-minutes
-   cd meeting-minutes/frontend
+   cd meeting-minutes
+   mise install
+   cd frontend
    ```
 
 3. Install dependencies:
    ```cmd
-   pnpm install --frozen-lockfile
+   mise exec -- pnpm install --frozen-lockfile
    ```
 
 ## Running the App
