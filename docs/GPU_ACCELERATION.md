@@ -1,57 +1,19 @@
-# GPU Acceleration Guide
+# Acceleration
 
-Meetily supports GPU acceleration for transcription, which can significantly improve performance. This guide provides detailed information on how to set up and configure GPU acceleration for your system.
+Whisper acceleration is selected at build time. The supported feature flags are declared in [`frontend/src-tauri/Cargo.toml`](../frontend/src-tauri/Cargo.toml); the default depends on the target platform. A GPU driver alone is not sufficient for a source build: the corresponding SDK and native compiler must be available.
 
-## Supported Backends
+| Platform | Options |
+| --- | --- |
+| macOS | Metal by default; Core ML can be enabled for Whisper on supported Apple Silicon builds |
+| Windows | Distribution workflows build Vulkan-enabled Whisper with a portable CPU baseline; CUDA requires a source build with the NVIDIA toolkit |
+| Linux | CUDA, Vulkan, HIP/ROCm, OpenBLAS, or CPU according to the installed toolchain |
 
-Meetily uses the `whisper-rs` library, which supports several GPU acceleration backends:
+From `frontend/`, after [sidecar setup](BUILDING.md#first-run-sidecar-setup), use the corresponding package script (`tauri:dev:metal`, `tauri:dev:cuda`, `tauri:dev:vulkan`, etc.) or set `TAURI_GPU_FEATURE` for the automatic wrapper:
 
-*   **CUDA:** For NVIDIA GPUs.
-*   **Metal:** For Apple Silicon and modern Intel-based Macs.
-*   **Core ML:** An additional acceleration layer for Apple Silicon.
-*   **Vulkan:** A cross-platform solution for modern AMD and Intel GPUs.
-*   **OpenBLAS:** A CPU-based optimization that can provide a significant speed-up over standard CPU processing.
-
-## Automatic GPU Detection
-
-The build scripts (`dev-gpu.sh`, `build-gpu.sh`) are designed to automatically detect your GPU and enable the appropriate feature flag during the build process. The detection is handled by the `scripts/auto-detect-gpu.js` script.
-
-Here's the detection priority:
-
-1.  **CUDA (NVIDIA)**
-2.  **Metal (Apple)**
-3.  **Vulkan (AMD/Intel)**
-4.  **OpenBLAS (CPU)**
-
-If no GPU is detected, the application will fall back to CPU-only processing.
-
-## Manual Configuration
-
-If you want to manually configure the GPU acceleration backend, you can do so by enabling the corresponding feature flag in the `frontend/src-tauri/Cargo.toml` file.
-
-For example, to enable CUDA, you would modify the `[features]` section as follows:
-
-```toml
-[features]
-default = ["cuda"]
-
-# ... other features
-
-cuda = ["whisper-rs/cuda"]
+```sh
+TAURI_GPU_FEATURE=vulkan mise exec -- pnpm run tauri:dev
 ```
 
-Then, you would build the application using the standard `pnpm tauri:build` command.
+The sidecar has its own supported feature set: `metal`, `cuda`, and `vulkan`. `coreml`, `hipblas`, and `openblas` are Whisper features, not helper features. The `dev-gpu.sh`/`build-gpu.sh` wrappers map Whisper `coreml` to helper `metal`. If building manually, stage the helper built for the same platform and target.
 
-## Platform-Specific Instructions
-
-### Linux
-
-For detailed instructions on setting up GPU acceleration on Linux, please refer to the [Linux build instructions](BUILDING.md#--building-on-linux).
-
-### macOS
-
-On macOS, Metal GPU acceleration is enabled by default. No additional configuration is required.
-
-### Windows
-
-To enable GPU acceleration on Windows, you will need to install the appropriate toolkit for your GPU (e.g., the CUDA Toolkit for NVIDIA GPUs) and then build the application with the corresponding feature flag enabled.
+For Linux native libraries and audio requirements, see [Linux build](building_in_linux.md). For Windows CI portability constraints, see [CI acceleration](../.github/workflows/ACCELERATION_GUIDE.md).
