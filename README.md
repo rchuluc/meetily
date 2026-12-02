@@ -149,6 +149,8 @@ Run it with `--help` to see all options.
 
 To build from source, see [Building on Linux](docs/building_in_linux.md) or [General Build Instructions](docs/BUILDING.md).
 
+This fork adds [project/client tags and read-only MCP access for Codex and Claude Code](docs/meeting-agents.md).
+
 ## Key Features in Action
 
 ### 🎯 Local Transcription

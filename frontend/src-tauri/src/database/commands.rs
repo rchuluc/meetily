@@ -7,6 +7,100 @@ use super::manager::DatabaseManager;
 use crate::state::AppState;
 
 #[derive(Serialize)]
+pub struct McpSetup {
+    server_name: String,
+    uv: String,
+    script: PathBuf,
+    database: PathBuf,
+}
+
+#[tauri::command]
+pub fn get_mcp_setup(app: AppHandle) -> Result<McpSetup, String> {
+    let script = app.path()
+        .resolve("mcp/meetily_mcp.py", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| e.to_string())?;
+    if !script.is_file() {
+        return Err("The Meetily MCP server script is missing from this build.".into());
+    }
+    let database = app.path().app_data_dir().map_err(|e| e.to_string())?
+        .join("meeting_minutes.sqlite");
+    let uv = which::which("uv").ok().or_else(|| {
+        let executable = format!("uv{}", std::env::consts::EXE_SUFFIX);
+        let local = app.path().home_dir().ok()?.join(".local/bin").join(executable);
+        local.is_file().then_some(local)
+    });
+    Ok(McpSetup {
+        server_name: if app.config().identifier == "com.meetily.ai" { "meetily" } else { "meetily-dev" }.into(),
+        uv: uv.map(|path| path.to_string_lossy().into_owned()).unwrap_or_else(|| "uv".into()),
+        script,
+        database,
+    })
+}
+
+#[tauri::command]
+pub async fn list_meeting_tags(state: tauri::State<'_, AppState>) -> Result<Vec<String>, String> {
+    sqlx::query_scalar("SELECT name FROM tag_catalog ORDER BY name")
+        .fetch_all(state.db_manager.pool())
+        .await
+        .map_err(|e| format!("Could not load available tags: {e}"))
+}
+
+#[tauri::command]
+pub async fn get_meeting_tags(
+    state: tauri::State<'_, AppState>,
+    meeting_id: String,
+) -> Result<Vec<String>, String> {
+    sqlx::query_scalar("SELECT tag FROM meeting_tags WHERE meeting_id = ? ORDER BY tag")
+        .bind(meeting_id)
+        .fetch_all(state.db_manager.pool())
+        .await
+        .map_err(|e| format!("Could not load tags: {e}"))
+}
+
+#[tauri::command]
+pub async fn set_meeting_tags(
+    state: tauri::State<'_, AppState>,
+    meeting_id: String,
+    tags: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let mut tags: Vec<String> = tags
+        .into_iter()
+        .map(|tag| tag.trim().to_owned())
+        .filter(|tag| !tag.is_empty())
+        .collect();
+    tags.sort_by_key(|tag| tag.to_ascii_lowercase());
+    tags.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    if tags.len() > 32
+        || tags
+            .iter()
+            .any(|tag| tag.chars().count() > 80 || tag.contains(','))
+    {
+        return Err("Use at most 32 tags, each up to 80 characters without commas.".into());
+    }
+    let mut tx = state
+        .db_manager
+        .pool()
+        .begin()
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::query("DELETE FROM meeting_tags WHERE meeting_id = ?")
+        .bind(&meeting_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| e.to_string())?;
+    for tag in &tags {
+        sqlx::query("INSERT INTO meeting_tags (meeting_id, tag) VALUES (?, ?)")
+            .bind(&meeting_id)
+            .bind(tag)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    tx.commit().await.map_err(|e| e.to_string())?;
+    Ok(tags)
+}
+
+#[derive(Serialize)]
 pub struct DatabaseCheckResult {
     pub exists: bool,
     pub size: u64,

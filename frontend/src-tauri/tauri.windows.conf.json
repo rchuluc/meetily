@@ -2,6 +2,7 @@
   "bundle": {
     "resources": {
       "templates": "templates",
+      "../../scripts/meetily_mcp.py": "mcp/meetily_mcp.py",
       "binaries/onnxruntime": "."
     }
   }
