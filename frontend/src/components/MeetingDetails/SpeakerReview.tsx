@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { TranscriptSegmentData } from '@/types';
@@ -76,10 +77,14 @@ export function SpeakerReview({ meetingId, transcriptRevision, segments, childre
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     let active = true;
-    invoke<Review>('speaker_review', { meetingId }).then(value => {
+    const refresh = () => invoke<Review>('speaker_review', { meetingId }).then(value => {
       if (active) setReview(value);
     }).catch(reason => { if (active) setError(String(reason)); });
-    return () => { active = false; };
+    const unlisten = listen<{meetingId: string; stage: string}>('speaker-analysis-status', ({payload}) => {
+      if (active && payload.meetingId === meetingId && ['complete', 'failed'].includes(payload.stage)) void refresh();
+    });
+    void unlisten.then(() => { if (active) void refresh(); });
+    return () => { active = false; void unlisten.then(stop => stop()); };
   }, [meetingId, transcriptRevision]);
 
   async function change(command: string, args: Record<string, unknown>) {

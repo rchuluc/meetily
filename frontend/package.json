@@ -11,6 +11,7 @@
         "tauri": "tauri",
         "tauri:dev": "node scripts/tauri-auto.js dev",
         "tauri:build": "node scripts/tauri-auto.js build",
+        "tauri:build:dev": "tauri build --debug --bundles app --no-sign --ci --config src-tauri/tauri.dev.conf.json",
         "tauri:dev:cpu": "tauri dev",
         "tauri:dev:cuda": "tauri dev -- --features cuda",
         "tauri:dev:vulkan": "tauri dev -- --features vulkan",

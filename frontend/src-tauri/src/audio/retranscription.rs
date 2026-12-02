@@ -113,6 +113,7 @@ pub async fn start_retranscription<R: Runtime>(
 
     match &result {
         Ok(res) => {
+            crate::speakers::enqueue_analysis(app.clone(), meeting_id.clone(), true);
             let _ = app.emit(
                 "retranscription-complete",
                 serde_json::json!({

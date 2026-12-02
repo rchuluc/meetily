@@ -52,6 +52,7 @@ After staging the helper, run application commands from `frontend/` with depende
 | --- | --- |
 | `pnpm run dev` | Next.js UI development server at `http://localhost:3118`; native Tauri behavior requires the desktop app |
 | `pnpm run tauri:dev` | Full Tauri development app with build-time acceleration detection |
+| `pnpm run tauri:build:dev` | Build a separate, unsigned macOS `Meetily Dev.app` for repeatable local review |
 | `pnpm run tauri:build` | Desktop production build |
 | `pnpm run tauri:dev:cpu` | Development app without an explicit GPU feature flag |
 | `pnpm run tauri:dev:metal` | Development app with Metal |
@@ -59,6 +60,8 @@ After staging the helper, run application commands from `frontend/` with depende
 | `pnpm run tauri:dev:vulkan` | Development app with Vulkan |
 
 The feature-specific commands require a compatible platform and toolchain. The maintained command definitions are in [package.json](../frontend/package.json); see the [GPU acceleration guide](GPU_ACCELERATION.md) for setup.
+
+On macOS, `pnpm run tauri:build:dev` outputs `target/debug/bundle/macos/Meetily Dev.app` (relative to the repository root). Its `com.meetily.speakerdev` identifier uses separate application data from the installed `com.meetily.ai` app. Launch the bundle directly to review a fixed build without the Next.js development server; rebuild and reopen it after changing code.
 
 Development builds already log `app_lib` at Debug level, normally to both the terminal and `logs-dev/` below the app data directory. No environment variable is needed for `pnpm run tauri:dev`.
 

@@ -581,6 +581,11 @@ pub fn run() {
         .manage(audio::init_system_audio_state())
         .manage(summary::summary_engine::ModelManagerState(Arc::new(tokio::sync::Mutex::new(None))))
         .setup(|_app| {
+            if tauri::is_dev() {
+                if let Some(window) = _app.get_webview_window("main") {
+                    window.set_title("meetily (dev)")?;
+                }
+            }
             let verbose = cfg!(debug_assertions)
                 || std::env::var("MEETILY_DEBUG_LOG")
                     .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))

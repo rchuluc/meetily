@@ -9,12 +9,67 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tokio::process::Command;
 
 type Error = String;
-static ANALYSIS_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+static ACTIVE_ANALYSIS: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+static ANALYSIS_QUEUE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+struct AnalysisSlot {
+    _guard: tokio::sync::MutexGuard<'static, ()>,
+}
+
+impl AnalysisSlot {
+    async fn acquire(pool: &SqlitePool, meeting_id: &str, wait: bool) -> Result<Self, Error> {
+        let title: String = sqlx::query_scalar("SELECT title FROM meetings WHERE id=?")
+            .bind(meeting_id)
+            .fetch_one(pool)
+            .await
+            .map_err(db_error)?;
+        let guard = if wait {
+            ANALYSIS_QUEUE.lock().await
+        } else {
+            ANALYSIS_QUEUE.try_lock().map_err(|_| {
+                let active = ACTIVE_ANALYSIS.lock().unwrap_or_else(|e| e.into_inner());
+                format!("Speaker analysis is running for “{}”. Try again after it finishes.", active.as_deref().unwrap_or("another meeting"))
+            })?
+        };
+        let mut active = ACTIVE_ANALYSIS.lock().unwrap_or_else(|e| e.into_inner());
+        *active = Some(if title.trim().is_empty() { meeting_id.to_owned() } else { title });
+        Ok(Self { _guard: guard })
+    }
+}
+
+impl Drop for AnalysisSlot {
+    fn drop(&mut self) {
+        *ACTIVE_ANALYSIS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
 static PREVIEW_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn automatic_analysis_waits_while_manual_requests_identify_the_busy_meeting() {
+        let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE meetings(id TEXT, title TEXT); INSERT INTO meetings VALUES('1','First call'),('2','Second call')")
+            .execute(&pool).await.unwrap();
+        let first = AnalysisSlot::acquire(&pool, "1", true).await.unwrap();
+        let busy = AnalysisSlot::acquire(&pool, "2", false).await.err().unwrap();
+        assert!(busy.contains("First call"));
+
+        let next = AnalysisSlot::acquire(&pool, "2", true);
+        tokio::pin!(next);
+        assert!(tokio::time::timeout(std::time::Duration::from_millis(20), &mut next).await.is_err());
+        drop(first);
+        let _second = tokio::time::timeout(std::time::Duration::from_secs(2), next).await.unwrap().unwrap();
+    }
+}
+
 fn db_error(e: sqlx::Error) -> Error {
     format!("Speaker database error: {e}")
 }
@@ -121,7 +176,7 @@ async fn recording(pool: &SqlitePool, meeting_id: &str) -> Result<PathBuf, Error
 }
 
 async fn run_model<T: serde::de::DeserializeOwned>(
-    app: &AppHandle,
+    app: &AppHandle<impl Runtime>,
     audio: &Path,
     sample: Option<(f64, f64)>,
     count: Option<u32>,
@@ -188,16 +243,29 @@ pub async fn analyze_speakers(
     meeting_id: String,
     count: Option<u32>,
 ) -> Result<(), Error> {
-    let _permit = ANALYSIS_SLOT
-        .try_acquire()
-        .map_err(|_| "Another recording is being analyzed. Try again after it finishes.")?;
     let pool = state.db_manager.pool();
+    let _slot = AnalysisSlot::acquire(pool, &meeting_id, false).await?;
+    detect_speakers(&app, pool, &meeting_id, count, false).await
+}
+
+async fn detect_speakers(app: &AppHandle<impl Runtime>, pool: &SqlitePool, meeting_id: &str,
+    count: Option<u32>, replace: bool) -> Result<(), Error> {
+    if !replace && sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM meeting_speakers WHERE meeting_id=?)")
+        .bind(meeting_id).fetch_one(pool).await.map_err(db_error)? {
+        return Ok(());
+    }
     let groups: Vec<Detected> =
-        run_model(&app, &recording(pool, &meeting_id).await?, None, count).await?;
+        run_model(app, &recording(pool, meeting_id).await?, None, count).await?;
     if groups.is_empty() {
         return Err("No speakers were detected.".into());
     }
     let mut tx = pool.begin().await.map_err(db_error)?;
+    if replace {
+        sqlx::query("DELETE FROM speaker_fragments WHERE transcript_id IN (SELECT id FROM transcripts WHERE meeting_id=?)")
+            .bind(meeting_id).execute(&mut *tx).await.map_err(db_error)?;
+        sqlx::query("DELETE FROM meeting_speakers WHERE meeting_id=?")
+            .bind(meeting_id).execute(&mut *tx).await.map_err(db_error)?;
+    }
     let rows: Vec<(String, String)> = sqlx::query_as("SELECT name,embedding FROM voice_profiles")
         .fetch_all(&mut *tx)
         .await
@@ -234,9 +302,12 @@ pub async fn split_speaker_turns(
     state: State<'_, AppState>,
     meeting_id: String,
 ) -> Result<u32, Error> {
-    let _permit = ANALYSIS_SLOT
-        .try_acquire()
-        .map_err(|_| "Another speaker analysis is running.")?;
+    let pool = state.db_manager.pool();
+    let _slot = AnalysisSlot::acquire(pool, &meeting_id, false).await?;
+    align_speakers(&app, pool, &meeting_id).await
+}
+
+async fn align_speakers(app: &AppHandle<impl Runtime>, pool: &SqlitePool, meeting_id: &str) -> Result<u32, Error> {
     let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let models = data.join("models");
     let mut available: Vec<PathBuf> = std::fs::read_dir(models)
@@ -266,8 +337,8 @@ pub async fn split_speaker_turns(
             tauri::path::BaseDirectory::Resource,
         )
         .map_err(|e| e.to_string())?;
-    let audio = recording(state.db_manager.pool(), &meeting_id).await?;
-    let output = Command::new(find_uv(&app).ok_or("Install uv first.")?)
+    let audio = recording(pool, meeting_id).await?;
+    let output = Command::new(find_uv(app).ok_or("Install uv first.")?)
         .kill_on_drop(true)
         .args(["run", "--script"])
         .arg(script)
@@ -290,6 +361,34 @@ pub async fn split_speaker_turns(
         );
     }
     serde_json::from_slice(&output.stdout).map_err(|_| "Invalid alignment result.".into())
+}
+
+/// Run after the transcript commits, independently of the originating screen.
+pub(crate) fn enqueue_analysis<R: Runtime>(app: AppHandle<R>, meeting_id: String, replace: bool) {
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        let pool = state.db_manager.pool();
+        let title = sqlx::query_scalar::<_, String>("SELECT title FROM meetings WHERE id=?")
+            .bind(&meeting_id).fetch_optional(pool).await.ok().flatten().unwrap_or_else(|| meeting_id.clone());
+        let notify = |stage: &str, error: Option<String>| {
+            let _ = app.emit("speaker-analysis-status", serde_json::json!({
+                "meetingId": meeting_id, "title": title, "stage": stage, "error": error
+            }));
+        };
+        notify("queued", None);
+        let result: Result<(), Error> = async {
+            let _slot = AnalysisSlot::acquire(pool, &meeting_id, true).await?;
+            notify("detecting", None);
+            detect_speakers(&app, pool, &meeting_id, None, replace).await?;
+            notify("aligning", None);
+            align_speakers(&app, pool, &meeting_id).await?;
+            Ok(())
+        }.await;
+        match result {
+            Ok(()) => notify("complete", None),
+            Err(error) => notify("failed", Some(error)),
+        }
+    });
 }
 
 async fn sample_range(
@@ -429,6 +528,7 @@ pub async fn reset_meeting_speakers(
     state: State<'_, AppState>,
     meeting_id: String,
 ) -> Result<(), Error> {
+    let _slot = AnalysisSlot::acquire(state.db_manager.pool(), &meeting_id, false).await?;
     let mut tx = state.db_manager.pool().begin().await.map_err(db_error)?;
     sqlx::query("DELETE FROM speaker_fragments WHERE transcript_id IN (SELECT id FROM transcripts WHERE meeting_id=?)")
         .bind(&meeting_id).execute(&mut *tx).await.map_err(db_error)?;

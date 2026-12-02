@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import { DEFAULT_WHISPER_MODEL } from '@/constants/modelDefaults';
 import { invoke } from '@tauri-apps/api/core';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -489,7 +490,7 @@ export function ModelManager({
       {/* Basic Models */}
       <div className="space-y-3">
         {basicModels.map((model) => {
-          const isRecommended = model.name === 'base';
+          const isRecommended = model.name === DEFAULT_WHISPER_MODEL;
           return (
             <ModelCard
               key={model.name}

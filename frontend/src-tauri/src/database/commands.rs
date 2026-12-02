@@ -33,7 +33,7 @@ pub fn get_mcp_setup(app: AppHandle) -> Result<McpSetup, String> {
     })
 }
 
-pub(crate) fn find_uv(app: &AppHandle) -> Option<PathBuf> {
+pub(crate) fn find_uv(app: &AppHandle<impl tauri::Runtime>) -> Option<PathBuf> {
     which::which("uv").ok().or_else(|| {
         let executable = format!("uv{}", std::env::consts::EXE_SUFFIX);
         let local = app.path().home_dir().ok()?.join(".local/bin").join(executable);
@@ -302,11 +302,11 @@ pub async fn initialize_fresh_database(app: AppHandle) -> Result<(), String> {
         error!("Failed to set default summary model config: {}", e);
     }
 
-    // Default Transcription Model: Parakeet
+    // Default Transcription Model: Whisper Large v3
     if let Err(e) = crate::database::repositories::setting::SettingsRepository::save_transcript_config(
         pool,
-        "parakeet",
-        crate::config::DEFAULT_PARAKEET_MODEL,
+        "localWhisper",
+        crate::config::DEFAULT_WHISPER_MODEL,
     ).await {
         error!("Failed to set default transcription model config: {}", e);
     }
