@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProgressIndicator } from './shared/ProgressIndicator';
 import { useOnboarding } from '@/contexts/OnboardingContext';
+import { Button } from '@/components/ui/button';
 import type { OnboardingContainerProps } from '@/types/onboarding';
 
 export function OnboardingContainer({
@@ -51,31 +52,23 @@ export function OnboardingContainer({
             {/* Navigation Buttons */}
             {showNavigation && (
               <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 flex justify-between pointer-events-none">
-                <button
+                <Button type="button" variant="outline" size="icon-sm"
+                  aria-label="Previous setup step"
                   onClick={handlePrevious}
                   disabled={!canGoPrevious || step === 1}
-                  className={cn(
-                    'pointer-events-auto w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center transition-all duration-200',
-                    canGoPrevious && step !== 1
-                      ? 'hover:bg-gray-50 hover:shadow-md hover:scale-110 text-gray-700'
-                      : 'opacity-0 cursor-not-allowed'
-                  )}
+                  className="pointer-events-auto rounded-full"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
 
-                <button
+                <Button type="button" variant="outline" size="icon-sm"
+                  aria-label="Next setup step"
                   onClick={handleNext}
                   disabled={!canGoNext || step === totalSteps}
-                  className={cn(
-                    'pointer-events-auto w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center transition-all duration-200',
-                    canGoNext && step !== totalSteps
-                      ? 'hover:bg-gray-50 hover:shadow-md hover:scale-110 text-gray-700'
-                      : 'opacity-0 cursor-not-allowed'
-                  )}
+                  className="pointer-events-auto rounded-full"
                 >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                  <ChevronRight aria-hidden="true" />
+                </Button>
               </div>
             )}
 

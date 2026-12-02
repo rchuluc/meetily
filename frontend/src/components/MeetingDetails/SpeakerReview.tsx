@@ -2,6 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import type { TranscriptSegmentData } from '@/types';
 
@@ -56,11 +60,14 @@ function SpeakerRow({ speaker, meetingId, busy, onSave }: {
       onClick={() => setAttempt(n => n + 1)}>Retry</Button></div> : clip ?
       <audio controls preload="metadata" aria-label={`Listen to Speaker ${speaker.number}`} src={clip}
         onError={() => setClipError('Could not decode this speaker preview.')} /> : <span>Loading preview…</span>}
-    <input className="rounded border px-2 py-1" list="known-voices" maxLength={100}
+    <Input className="w-auto" list="known-voices" maxLength={100}
       aria-label={`Name for speaker ${speaker.number}`} placeholder="Speaker name" value={name}
       onChange={e => setName(e.target.value)} />
-    <label><input type="checkbox" disabled={!speaker.can_remember || busy} checked={remember}
-      onChange={e => setRemember(e.target.checked)} /> Remember voice</label>
+    <div className="flex items-center gap-2">
+      <Switch id={`remember-speaker-${speaker.id}`} disabled={!speaker.can_remember || busy}
+        checked={remember} onCheckedChange={setRemember} />
+      <Label htmlFor={`remember-speaker-${speaker.id}`}>Remember voice</Label>
+    </div>
     <Button size="sm" disabled={busy || !name.trim()}>Confirm</Button>
   </form>;
 }
@@ -114,11 +121,15 @@ export function SpeakerReview({ meetingId, transcriptRevision, segments, childre
     const participants = review.speakers.filter(item => review.mixed[id]?.includes(item.id));
     const caption = participants.length ? `Multiple voices: ${participants.map(label).join(' + ')}` : 'Unattributed';
     if (!editing) return <small>{speaker ? label(speaker) : caption}</small>;
-    return <select aria-label="Assign speaker for this segment" disabled={busy} value={speaker?.id ?? ''}
-      onChange={e => void change('correct_speaker', { transcriptId: id, speakerId: Number(e.target.value) })}>
-      <option value="" disabled>{caption}</option>
-      {review.speakers.map(item => <option key={item.id} value={item.id}>{label(item)}</option>)}
-    </select>;
+    return <Select disabled={busy} value={speaker ? String(speaker.id) : undefined}
+      onValueChange={value => void change('correct_speaker', { transcriptId: id, speakerId: Number(value) })}>
+      <SelectTrigger aria-label="Assign speaker for this segment" className="w-auto min-w-36">
+        <SelectValue placeholder={caption} />
+      </SelectTrigger>
+      <SelectContent><SelectGroup>
+        {review.speakers.map(item => <SelectItem key={item.id} value={String(item.id)}>{label(item)}</SelectItem>)}
+      </SelectGroup></SelectContent>
+    </Select>;
   }
   return <>
     <details className="max-h-[40vh] overflow-y-auto border-b px-4 py-2 text-sm"
@@ -133,7 +144,10 @@ export function SpeakerReview({ meetingId, transcriptRevision, segments, childre
         <datalist id="known-voices">{review.profiles.map(name => <option key={name} value={name} />)}</datalist>
         {expanded && review.speakers.map(s => <SpeakerRow key={`${s.id}:${s.name}`} speaker={s} busy={busy} meetingId={meetingId}
           onSave={(name, remember) => change('name_speaker', { speakerId: s.id, name, remember })} />)}
-        <label><input type="checkbox" checked={editing} onChange={e => setEditing(e.target.checked)} /> Edit individual transcript assignments</label>
+        <div className="my-2 flex items-center gap-2">
+          <Switch id="edit-speaker-assignments" checked={editing} onCheckedChange={setEditing} />
+          <Label htmlFor="edit-speaker-assignments">Edit individual transcript assignments</Label>
+        </div>
         {resetting ? <div>
           <p>Clear this meeting’s labels and corrections? Your transcript and remembered voices will be kept.</p>
           <Button size="sm" variant="outline" disabled={busy} onClick={async () => {

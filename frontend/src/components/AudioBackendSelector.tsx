@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export interface BackendInfo {
   id: string;
@@ -23,7 +30,6 @@ export function AudioBackendSelector({
   const [currentBackend, setCurrentBackend] = useState<string>('coreaudio');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showTooltip, setShowTooltip] = useState(false);
 
   // Load available backends and current selection
   useEffect(() => {
@@ -76,9 +82,9 @@ export function AudioBackendSelector({
   // Only show selector if there are multiple backends
   if (loading) {
     return (
-      <div className="animate-pulse">
-        <div className="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-        <div className="h-10 bg-gray-200 rounded"></div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-10 w-full" />
       </div>
     );
   }
@@ -89,92 +95,84 @@ export function AudioBackendSelector({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-gray-700">
+        <span className="text-sm font-medium text-foreground">
           System Audio Backend
-        </label>
-        <div className="relative">
-          <button
-            type="button"
-            onMouseEnter={() => setShowTooltip(true)}
-            onMouseLeave={() => setShowTooltip(false)}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <Info className="h-4 w-4" />
-          </button>
-          {showTooltip && (
-            <div className="absolute z-10 left-6 top-0 w-64 p-3 text-xs bg-gray-900 text-white rounded-lg shadow-lg">
-              <p className="font-semibold mb-1">Audio Capture Methods:</p>
-              <ul className="space-y-1">
+        </span>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="About audio capture methods">
+                <Info aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              <p className="mb-1 font-semibold">Audio Capture Methods:</p>
+              <ul className="flex flex-col gap-1">
                 {backends.map((backend) => (
                   <li key={backend.id}>
                     <span className="font-medium">{backend.name}:</span> {backend.description}
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-gray-300">
+              <p className="mt-2">
                 Try different backends to find which works best for your system.
               </p>
-            </div>
-          )}
-        </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {error && (
-        <div className="p-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md">
-          {error}
-        </div>
+        <Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>
       )}
 
-      <div className="space-y-2">
+      <RadioGroup
+        value={currentBackend}
+        onValueChange={handleBackendChange}
+        disabled={disabled}
+        aria-label="System audio backend"
+        className="gap-2"
+      >
         {backends.map((backend) => {
           // Disable Core Audio option
           const isCoreAudio = backend.id === 'screencapturekit';
           const isDisabled = disabled || isCoreAudio;
 
           return (
-            <label
+            <Label
               key={backend.id}
-              className={`flex items-start p-3 border rounded-lg transition-all ${
-                currentBackend === backend.id
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-300 hover:border-gray-400 bg-white'
-              } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              htmlFor={`audio-backend-${backend.id}`}
+              className="flex min-h-11 items-start gap-3 rounded-lg border bg-card p-3 text-card-foreground hover:bg-accent has-[[data-state=checked]]:border-ring data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50"
+              data-disabled={isDisabled}
             >
-              <input
-                type="radio"
-                name="audioBackend"
+              <RadioGroupItem
+                id={`audio-backend-${backend.id}`}
                 value={backend.id}
-                checked={currentBackend === backend.id}
-                onChange={() => handleBackendChange(backend.id)}
                 disabled={isDisabled}
-                className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                className="mt-0.5"
               />
-              <div className="ml-3 flex-1">
+              <div className="flex-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-900">
+                  <span className="text-sm font-medium">
                     {backend.name}
                   </span>
                   {currentBackend === backend.id && (
-                    <span className="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-0.5 rounded">
-                      Active
-                    </span>
+                    <Badge variant="secondary">Active</Badge>
                   )}
                   {isCoreAudio && (
-                    <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                      Disabled
-                    </span>
+                    <Badge variant="outline">Disabled</Badge>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-gray-600">{backend.description}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{backend.description}</p>
               </div>
-            </label>
+            </Label>
           );
         })}
-      </div>
+      </RadioGroup>
 
-      <div className="text-xs text-gray-500 space-y-1">
+      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
         <p>• Backend selection only affects system audio capture</p>
         <p>• Microphone always uses the default method</p>
         <p>• Changes apply to new recording sessions</p>

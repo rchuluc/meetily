@@ -420,16 +420,16 @@ export function BuiltInModelManager({
                   )}
                   {/* Available - Show small trash icon (only if not currently selected) */}
                   {isAvailable && !modelIsDownloading && selectedModel !== model.name && (
-                    <button
-                      className="p-2 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-red-600"
+                    <Button type="button" variant="ghost" size="icon-sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         deleteModel(model.name);
                       }}
                       title="Delete model"
+                      aria-label={`Delete ${model.name}`}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
                   )}
                 </div>
               </div>

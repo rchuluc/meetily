@@ -68,9 +68,9 @@ export function SetupOverviewStep() {
                             <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                <button className="text-gray-400 hover:text-gray-600">
-                                    <Info className="w-4 h-4" />
-                                </button>
+                                <Button type="button" variant="ghost" size="icon-sm" aria-label="About summarization engines">
+                                    <Info aria-hidden="true" />
+                                </Button>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-sm">
                                 You can also select external AI providers like OpenAI, Claude, or

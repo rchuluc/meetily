@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react"
 import { Switch } from "./ui/switch"
+import { Button } from "./ui/button"
 import { FolderOpen, Loader2 } from "lucide-react"
 import { invoke } from "@tauri-apps/api/core"
 import { getVersion } from "@tauri-apps/api/app"
@@ -233,13 +234,12 @@ export function PreferenceSettings() {
             <div className="text-sm text-gray-600 mb-3 break-all font-mono text-xs">
               {storageLocations?.recordings || 'Loading...'}
             </div>
-            <button
+            <Button type="button" variant="outline"
               onClick={() => handleOpenFolder('recordings')}
-              className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition-colors"
             >
               <FolderOpen className="w-4 h-4" />
               Open Folder
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -257,15 +257,15 @@ export function PreferenceSettings() {
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Updates</h3>
             <p className="text-sm text-gray-600">Meetily v{version}</p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={handleCheckForUpdates}
             disabled={isChecking}
-            className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isChecking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {isChecking ? "Checking..." : "Check for Updates"}
-          </button>
+          </Button>
         </div>
       </div>
       <UpdateDialog open={showUpdateDialog} onOpenChange={setShowUpdateDialog} updateInfo={updateInfo} />

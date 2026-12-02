@@ -9,6 +9,10 @@ import { Play, Pause, Square, Mic, AlertCircle, X } from 'lucide-react';
 import { ProcessRequest, SummaryResponse } from '@/types/summary';
 import { listen } from '@tauri-apps/api/event';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Analytics from '@/lib/analytics';
 import { useRecordingState } from '@/contexts/RecordingStateContext';
@@ -338,49 +342,43 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
 
   return (
     <TooltipProvider>
-      <div className="flex flex-col space-y-2">
-        <div className="flex items-center space-x-2 bg-white rounded-full shadow-lg px-4 py-2">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-card-foreground shadow-lg">
           {(isProcessing || isGloballyStopping) && !isParentProcessing ? (
-            <div className="flex items-center space-x-2">
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-900"></div>
-              <span className="text-sm text-gray-600">Processing recording...</span>
+            <div className="flex items-center gap-2">
+              <Spinner />
+              <span className="text-sm text-muted-foreground">Processing recording...</span>
             </div>
           ) : (
             <>
               {showPlayback ? (
                 <>
-                  <button
+                  <Button type="button" variant="destructive" size="icon-lg"
+                    aria-label="Start recording"
                     onClick={handleStartRecording}
-                    className="w-10 h-10 flex items-center justify-center bg-red-500 rounded-full text-white hover:bg-red-600 transition-colors"
+                    className="rounded-full"
                   >
-                    <Mic size={16} />
-                  </button>
+                    <Mic aria-hidden="true" />
+                  </Button>
 
-                  <div className="w-px h-6 bg-gray-200 mx-1" />
+                  <Separator orientation="vertical" className="mx-1 h-6" />
 
                   <div className="flex items-center space-x-1 mx-2">
                     <div className="text-sm text-gray-600 min-w-[40px]">
                       {formatTime(currentTime)}
                     </div>
-                    <div
-                      className="relative w-24 h-1 bg-gray-200 rounded-full"
-                    >
-                      <div
-                        className="absolute h-full bg-blue-500 rounded-full"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
+                    <Progress value={progress} className="h-1 w-24" aria-label="Playback progress" />
                     <div className="text-sm text-gray-600 min-w-[40px]">
                       {formatTime(duration)}
                     </div>
                   </div>
 
-                  <button
-                    className="w-10 h-10 flex items-center justify-center bg-gray-300 rounded-full text-white cursor-not-allowed"
-                    disabled
+                  <Button type="button" variant="outline" size="icon-lg" disabled
+                    aria-label="Play recording"
+                    className="rounded-full"
                   >
-                    <Play size={16} />
-                  </button>
+                    <Play aria-hidden="true" />
+                  </Button>
                 </>
               ) : (
                 <>
@@ -388,21 +386,21 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                     // Start recording button
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button
+                         <Button type="button" variant="destructive" size="icon-lg"
+                           aria-label="Start recording"
                           onClick={() => {
                             Analytics.trackButtonClick('start_recording', 'recording_controls');
                             handleStartRecording();
                           }}
                           disabled={isStarting || isProcessing || isRecordingDisabled || isValidatingModel || isStartingRecording}
-                          className={`w-12 h-12 flex items-center justify-center ${isStarting || isProcessing || isValidatingModel || isStartingRecording ? 'bg-gray-400' : 'bg-red-500 hover:bg-red-600'
-                            } rounded-full text-white transition-colors relative`}
+                           className="relative size-12 rounded-full"
                         >
                           {isValidatingModel || isStartingRecording ? (
-                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                             <Spinner />
                           ) : (
                             <Mic size={20} />
                           )}
-                        </button>
+                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>Start recording</p>
@@ -413,7 +411,8 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                     <>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                           <Button type="button" variant="outline" size="icon-lg"
+                             aria-label={isPaused ? 'Resume recording' : 'Pause recording'}
                             onClick={() => {
                               if (isPaused) {
                                 Analytics.trackButtonClick('resume_recording', 'recording_controls');
@@ -424,10 +423,7 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                               }
                             }}
                             disabled={isPausing || isResuming || isStopping}
-                            className={`w-10 h-10 flex items-center justify-center ${isPausing || isResuming || isStopping
-                              ? 'bg-gray-200 border-2 border-gray-300 text-gray-400'
-                              : 'bg-white border-2 border-gray-300 text-gray-600 hover:border-gray-400 hover:bg-gray-50'
-                              } rounded-full transition-colors relative`}
+                             className="relative rounded-full"
                           >
                             {isPaused ? <Play size={16} /> : <Pause size={16} />}
                             {(isPausing || isResuming) && (
@@ -435,7 +431,7 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                                 {isPausing ? 'Pausing...' : 'Resuming...'}
                               </div>
                             )}
-                          </button>
+                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>{isPaused ? 'Resume recording' : 'Pause recording'}</p>
@@ -444,14 +440,14 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                           <Button type="button" variant="destructive" size="icon-lg"
+                             aria-label="Stop recording"
                             onClick={() => {
                               Analytics.trackButtonClick('stop_recording', 'recording_controls');
                               handleStopRecording();
                             }}
                             disabled={isStopping || isPausing || isResuming || isStartingRecording}
-                            className={`w-10 h-10 flex items-center justify-center ${isStopping || isPausing || isResuming || isStartingRecording ? 'bg-gray-400' : 'bg-red-500 hover:bg-red-600'
-                              } rounded-full text-white transition-colors relative`}
+                             className="relative rounded-full"
                           >
                             <Square size={16} />
                             {isStopping && (
@@ -459,7 +455,7 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
                                 Stopping...
                               </div>
                             )}
-                          </button>
+                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>Stop recording</p>
@@ -498,13 +494,13 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
         {deviceError && (
           <Alert variant="destructive" className="mt-4 border-red-300 bg-red-50">
             <AlertCircle className="h-5 w-5 text-red-600" />
-            <button
+             <Button type="button" variant="ghost" size="icon-sm"
               onClick={() => setDeviceError(null)}
-              className="absolute right-3 top-3 text-red-600 hover:text-red-800 transition-colors"
+              className="absolute right-3 top-3 text-destructive"
               aria-label="Close alert"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X aria-hidden="true" />
+            </Button>
             <AlertTitle className="text-red-800 font-semibold mb-2">
               {deviceError.title}
             </AlertTitle>

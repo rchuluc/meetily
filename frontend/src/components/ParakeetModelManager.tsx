@@ -3,6 +3,8 @@ import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
 import {
   ModelStatus,
   ParakeetAPI,
@@ -562,71 +564,63 @@ function ModelCard({
                 </div>
                 <AnimatePresence>
                   {isHovered && (
-                    <motion.button
+                    <motion.div
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
                       transition={{ duration: 0.15 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete();
-                      }}
-                      className="text-gray-400 hover:text-red-600 transition-colors p-1"
-                      title="Delete model to free up space"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </motion.button>
+                      <Button type="button" variant="ghost" size="icon-sm" className="text-destructive"
+                        aria-label={`Delete ${model.name}`} title="Delete model to free up space"
+                        onClick={(e) => { e.stopPropagation(); onDelete(); }}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </motion.div>
                   )}
                 </AnimatePresence>
               </>
             )}
 
             {isMissing && !isCancelling && (
-              <button
+              <Button type="button" size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDownload();
                 }}
-                className="bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors"
               >
                 Download
-              </button>
+              </Button>
             )}
 
             {downloadProgress === null && isError && !isCancelling && (
-              <button
+              <Button type="button" variant="destructive" size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDownload();
                 }}
-                className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-red-700 transition-colors"
               >
                 Retry
-              </button>
+              </Button>
             )}
 
             {isCorrupted && !isCancelling && (
               <div className="flex gap-2">
-                <button
+                <Button type="button" variant="destructive" size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDelete();
                   }}
-                  className="bg-orange-600 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-orange-700 transition-colors"
                 >
                   Delete
-                </button>
-                <button
+                </Button>
+                <Button type="button" size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDownload();
                   }}
-                  className="bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors"
                 >
                   Re-download
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -656,16 +650,15 @@ function ModelCard({
                   Cancellation requested
                 </span>
               ) : (
-                <button
+                <Button type="button" variant="ghost" size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     onCancel();
                   }}
-                  className="text-xs text-gray-600 hover:text-red-600 font-medium transition-colors px-2 py-1 rounded hover:bg-red-50"
                   title="Cancel download"
                 >
                   Cancel
-                </button>
+                </Button>
               )}
             </div>
             <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">

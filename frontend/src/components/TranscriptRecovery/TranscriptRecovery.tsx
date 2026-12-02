@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { MeetingMetadata, StoredTranscript } from '@/services/indexedDBService';
-import { cn } from '@/lib/utils';
 
 interface TranscriptRecoveryProps {
   isOpen: boolean;
@@ -131,28 +130,24 @@ export function TranscriptRecovery({
             <ScrollArea className="flex-1 border rounded-lg">
               <div className="p-2 space-y-2">
                 {recoverableMeetings.map((meeting) => (
-                  <button
+                  <Button type="button"
+                    variant={selectedMeetingId === meeting.meetingId ? "secondary" : "ghost"}
                     key={meeting.meetingId}
                     onClick={() => handleMeetingSelect(meeting.meetingId)}
-                    className={cn(
-                      'w-full text-left p-3 rounded-lg border transition-colors',
-                      selectedMeetingId === meeting.meetingId
-                        ? 'bg-primary/10 border-primary'
-                        : 'hover:bg-muted border-transparent'
-                    )}
+                    className="h-auto w-full justify-start whitespace-normal p-3 text-left"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{meeting.title}</p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                    <span className="flex w-full items-start justify-between gap-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{meeting.title}</span>
+                        <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock className="w-3 h-3" />
                           {formatDistanceToNow(new Date(meeting.lastUpdated), { addSuffix: true })}
-                        </p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                        </span>
+                        <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                           <FileText className="w-3 h-3" />
                           {meeting.transcriptCount} transcript{meeting.transcriptCount !== 1 ? 's' : ''}
-                        </p>
-                      </div>
+                        </span>
+                      </span>
                       {meeting.folderPath ? (
                         <span title="Audio available">
                           <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
@@ -162,8 +157,8 @@ export function TranscriptRecovery({
                           <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0" />
                         </span>
                       )}
-                    </div>
-                  </button>
+                    </span>
+                  </Button>
                 ))}
               </div>
             </ScrollArea>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { UpdateInfo } from '@/services/updateService';
+import { Button } from '@/components/ui/button';
 
 let globalShowDialogCallback: (() => void) | null = null;
 
@@ -29,15 +30,14 @@ export function showUpdateNotification(updateInfo: UpdateInfo, onUpdateClick?: (
           </p>
         </div>
       </div>
-      <button
+      <Button type="button" variant="link" size="sm"
         onClick={(e) => {
           e.stopPropagation();
           handleClick();
         }}
-        className="text-sm font-medium text-blue-600 hover:text-blue-700 underline"
       >
         View Details
-      </button>
+      </Button>
     </div>,
     {
       duration: 10000,

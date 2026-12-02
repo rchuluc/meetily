@@ -1,7 +1,9 @@
 'use client';
 
-import React from 'react';
-import { X, Info, Shield } from 'lucide-react';
+import { Info, Shield } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface AnalyticsDataModalProps {
   isOpen: boolean;
@@ -10,37 +12,26 @@ interface AnalyticsDataModalProps {
 }
 
 export default function AnalyticsDataModal({ isOpen, onClose, onConfirmDisable }: AnalyticsDataModalProps) {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div className="flex items-center gap-3">
-            <Shield className="w-6 h-6 text-blue-600" />
-            <h2 className="text-xl font-semibold text-gray-900">What Analytics Collects</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <Shield aria-hidden="true" />
+            What Analytics Collects
+          </DialogTitle>
+          <DialogDescription>Review the anonymous usage data collected when analytics is enabled.</DialogDescription>
+        </DialogHeader>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="flex flex-col gap-6 overflow-y-auto">
           {/* Privacy Notice */}
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-green-800">
-                <p className="font-semibold mb-1">Your Privacy is Protected</p>
-                <p>Analytics is off by default. If you enable it, we collect <strong>anonymous usage data only</strong>. No meeting content, names, file paths, or personal information is ever collected.</p>
-              </div>
-            </div>
-          </div>
+          <Alert>
+            <Info aria-hidden="true" />
+            <AlertTitle>Your Privacy is Protected</AlertTitle>
+            <AlertDescription>Analytics is off by default. If you enable it, we collect <strong>anonymous usage data only</strong>. No meeting content, names, file paths, or personal information is ever collected.</AlertDescription>
+          </Alert>
 
           {/* Data Categories */}
           <div className="space-y-4">
@@ -139,21 +130,15 @@ export default function AnalyticsDataModal({ isOpen, onClose, onConfirmDisable }
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-4 p-6 border-t border-gray-200 bg-gray-50">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-          >
+        <DialogFooter className="flex items-center justify-between gap-4 border-t pt-4 sm:justify-between">
+          <Button variant="outline" onClick={onClose}>
             Keep Analytics Enabled
-          </button>
-          <button
-            onClick={onConfirmDisable}
-            className="px-4 py-2 text-white bg-red-600 rounded-md hover:bg-red-700 transition-colors"
-          >
+          </Button>
+          <Button variant="destructive" onClick={onConfirmDisable}>
             Confirm: Disable Analytics
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

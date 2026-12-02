@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, Lock, Download, CheckCircle2, BrainCircuit } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface ProgressIndicatorProps {
   current: number;
@@ -29,16 +30,15 @@ export function ProgressIndicator({ current, total, onStepClick }: ProgressIndic
           return (
             <React.Fragment key={step}>
               {/* Step Circle */}
-              <button
+              <Button
+                type="button"
+                variant={isActive || isCompleted ? "default" : "secondary"}
+                size="icon-sm"
+                aria-label={`Setup step ${step}${isCompleted ? ', completed' : isActive ? ', current' : ''}`}
+                aria-current={isActive ? "step" : undefined}
                 onClick={() => isClickable && onStepClick(step)}
                 disabled={!isClickable}
-                className={`relative flex items-center justify-center transition-all duration-300 ${
-                  isCompleted
-                    ? 'w-7 h-7 bg-green-600 rounded-full'
-                    : isActive
-                      ? 'w-8 h-8 bg-gray-900 rounded-full'
-                      : 'w-6 h-6 bg-gray-300 rounded-full'
-                } ${isClickable ? 'cursor-pointer hover:scale-110 hover:shadow-md' : 'cursor-default'}`}
+                className="relative rounded-full"
               >
                 {isCompleted ? (
                   <Check className="w-4 h-4 text-white" />
@@ -49,7 +49,7 @@ export function ProgressIndicator({ current, total, onStepClick }: ProgressIndic
                     }`}
                   />
                 )}
-              </button>
+              </Button>
 
               {/* Connector Line */}
               {index < visibleSteps.length - 1 && (

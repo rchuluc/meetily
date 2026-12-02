@@ -6,6 +6,7 @@ import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptVie
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useMemo } from 'react';
 import { SpeakerReview } from './SpeakerReview';
+import { Textarea } from '@/components/ui/textarea';
 
 interface TranscriptPanelProps {
   transcripts: Transcript[];
@@ -103,9 +104,10 @@ export function TranscriptPanel({
       {/* Custom prompt input at bottom of transcript section */}
       {!isRecording && convertedSegments.length > 0 && (
         <div className="p-1 border-t border-gray-200">
-          <textarea
+          <Textarea
+            aria-label="Context for AI summary"
             placeholder="Add context for AI summary. For example people involved, meeting overview, objective etc..."
-            className="w-full px-3 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white shadow-sm min-h-[80px] resize-y"
+            className="min-h-20 resize-y"
             value={customPrompt}
             onChange={(e) => onPromptChange(e.target.value)}
           />

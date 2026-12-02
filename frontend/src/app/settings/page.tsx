@@ -13,6 +13,7 @@ import { BetaSettings } from '@/components/BetaSettings';
 import { McpSettings } from '@/components/McpSettings';
 import { useConfig } from '@/contexts/ConfigContext';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 
 // Tabs configuration (constant)
 const TABS = [
@@ -70,13 +71,12 @@ export default function SettingsPage() {
       <div className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-8 py-6">
           <div className="flex items-center gap-4">
-            <button
+            <Button type="button" variant="ghost"
               onClick={() => router.back()}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
               <span>Back</span>
-            </button>
+            </Button>
             <h1 className="text-3xl font-bold">Settings</h1>
           </div>
         </div>
