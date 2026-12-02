@@ -2,7 +2,7 @@
 
 import { DEFAULT_WHISPER_MODEL } from '@/constants/modelDefaults';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, File, Folder, FolderOpen, FolderPlus, Settings, ChevronLeftCircle, ChevronRightCircle, Home, Trash2, Mic, Square, Plus, Pencil, NotebookPen, SearchIcon, X, Upload, RefreshCw, MoreHorizontal, Tag } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
 import type { CurrentMeeting } from '@/components/Sidebar/SidebarProvider';
@@ -33,6 +33,8 @@ import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '../ui/input-group';
 import { ThemeToggle } from '../ThemeToggle';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { groupMeetingsByTag, type MeetingTagAssignment } from './meetingFolders';
 
 interface SidebarItem {
   id: string;
@@ -65,6 +67,14 @@ const Sidebar: React.FC = () => {
   const { openImportDialog } = useImportDialog();
   const { betaFeatures } = useConfig();
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['meetings']));
+  const [folderTags, setFolderTags] = useState<string[] | null>(null);
+  const [folderLoadFailed, setFolderLoadFailed] = useState(false);
+  const [tagAssignments, setTagAssignments] = useState<MeetingTagAssignment[]>([]);
+  const [folderEditor, setFolderEditor] = useState<{ previous?: string; value: string } | null>(null);
+  const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [updatingMeetingId, setUpdatingMeetingId] = useState<string | null>(null);
+  const folderRequest = React.useRef(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showModelSettings, setShowModelSettings] = useState(false);
   const [modelConfig, setModelConfig] = useState<ModelConfig>({
@@ -88,14 +98,100 @@ const Sidebar: React.FC = () => {
   });
   const [editingTitle, setEditingTitle] = useState<string>('');
 
-  // Ensure 'meetings' folder is always expanded
-  useEffect(() => {
-    if (!expandedFolders.has('meetings')) {
-      const newExpanded = new Set(expandedFolders);
-      newExpanded.add('meetings');
-      setExpandedFolders(newExpanded);
+  const refreshFolders = useCallback(async () => {
+    const request = ++folderRequest.current;
+    try {
+      const [tags, assignments] = await Promise.all([
+        invoke<string[]>('list_meeting_tags'),
+        invoke<MeetingTagAssignment[]>('list_meeting_tag_assignments'),
+      ]);
+      if (request !== folderRequest.current) return;
+      setFolderTags(tags);
+      setTagAssignments(assignments);
+      setFolderLoadFailed(false);
+    } catch (error) {
+      if (request !== folderRequest.current) return;
+      setFolderTags(null);
+      setFolderLoadFailed(true);
+      toast.error('Could not load meeting folders', { description: String(error) });
     }
-  }, [expandedFolders]);
+  }, []);
+
+  useEffect(() => {
+    void refreshFolders();
+    window.addEventListener('meeting-tags-updated', refreshFolders);
+    return () => {
+      folderRequest.current++;
+      window.removeEventListener('meeting-tags-updated', refreshFolders);
+    };
+  }, [refreshFolders]);
+
+  const groups = useMemo(
+    () => groupMeetingsByTag(meetings, folderTags ?? [], tagAssignments),
+    [meetings, folderTags, tagAssignments],
+  );
+
+  const saveFolder = async () => {
+    if (!folderEditor || folderBusy) return;
+    const name = folderEditor.value.trim();
+    if (!name || Array.from(name).length > 80 || name.includes(',')) {
+      toast.error('Use a folder name of 1–80 characters without commas.');
+      return;
+    }
+    if (folderEditor.previous === name) {
+      setFolderEditor(null);
+      return;
+    }
+    setFolderBusy(true);
+    try {
+      if (folderEditor.previous) {
+        await invoke('rename_meeting_tag', { oldName: folderEditor.previous, newName: name });
+        setExpandedFolders(previous => {
+          const next = new Set(previous);
+          if (next.delete(`tag:${folderEditor.previous}`)) next.add(`tag:${name}`);
+          return next;
+        });
+      } else {
+        await invoke('create_meeting_tag', { name });
+        setExpandedFolders(previous => new Set(previous).add(`tag:${name}`));
+      }
+      setFolderEditor(null);
+      window.dispatchEvent(new Event('meeting-tags-updated'));
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setFolderBusy(false);
+    }
+  };
+
+  const deleteFolder = async () => {
+    if (!folderToDelete) return;
+    setFolderBusy(true);
+    try {
+      await invoke('delete_meeting_tag', { name: folderToDelete });
+      setFolderToDelete(null);
+      window.dispatchEvent(new Event('meeting-tags-updated'));
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setFolderBusy(false);
+    }
+  };
+
+  const setFolderMembership = async (meetingId: string, tag: string, checked: boolean) => {
+    if (updatingMeetingId) return;
+    const existing = groups.byMeeting.get(meetingId) ?? [];
+    const next = checked ? [...existing, tag] : existing.filter(value => value.toLowerCase() !== tag.toLowerCase());
+    setUpdatingMeetingId(meetingId);
+    try {
+      await invoke('set_meeting_tags', { meetingId, tags: next });
+      window.dispatchEvent(new CustomEvent('meeting-tags-updated', { detail: { meetingId } }));
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setUpdatingMeetingId(null);
+    }
+  };
 
   // useEffect(() => {
   //   if (settingsSaveSuccess !== null) {
@@ -516,7 +612,7 @@ const Sidebar: React.FC = () => {
                 aria-label="Meeting notes"
                 onClick={() => {
                   if (isCollapsed) toggleCollapse();
-                  toggleFolder('meetings');
+                  setExpandedFolders(previous => new Set(previous).add('meetings'));
                 }}
               >
                 <NotebookPen aria-hidden="true" />
@@ -555,8 +651,6 @@ const Sidebar: React.FC = () => {
   };
 
   const renderItem = (item: SidebarItem, depth = 0) => {
-    const isExpanded = expandedFolders.has(item.id);
-    const paddingLeft = `${depth * 12 + 12}px`;
     const isActive = item.type === 'file' && currentMeeting?.id === item.id;
     const isMeetingItem = item.id.includes('-') && !item.id.startsWith('intro-call');
 
@@ -569,63 +663,35 @@ const Sidebar: React.FC = () => {
     return (
       <div key={item.id}>
         <div
-          className={`flex items-center transition-all duration-150 group ${item.type === 'folder' && depth === 0
-            ? 'p-3 text-sm font-semibold h-10 mx-3 mt-3'
-            : `px-3 py-2 my-0.5 text-sm ${isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' :
-              hasTranscriptMatch ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent'
-            } cursor-pointer`
-            }`}
-          style={item.type === 'folder' && depth === 0 ? {} : { paddingLeft }}
+          className={`group flex min-w-0 items-center text-sm transition-colors ${isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' :
+            hasTranscriptMatch ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent'}`}
+          style={{ paddingLeft: `${depth * 12 + 4}px` }}
         >
           <Button
             type="button"
             variant="ghost"
-            aria-expanded={item.type === 'folder' ? isExpanded : undefined}
+            title={item.title}
             aria-current={isActive ? "page" : undefined}
-            className="h-auto min-w-0 flex-1 justify-start gap-0 whitespace-normal p-0 text-left hover:bg-transparent"
+            className="h-auto min-h-9 min-w-0 flex-1 justify-start gap-0 whitespace-normal px-2 py-1 text-left hover:bg-transparent"
             onClick={() => {
-              if (item.type === 'folder') {
-                toggleFolder(item.id);
-              } else {
                 setCurrentMeeting({ id: item.id, title: item.title });
                 const basePath = item.id.startsWith('intro-call') ? '/' :
                   item.id.includes('-') ? `/meeting-details?id=${item.id}` : `/notes/${item.id}`;
                 router.push(basePath);
-              }
             }}
           >
-          {item.type === 'folder' ? (
-            <>
-              {item.id === 'meetings' ? (
-                <Calendar className="w-4 h-4 mr-2" />
-              ) : item.id === 'notes' ? (
-                <Calendar className="w-4 h-4 mr-2" />
-              ) : null}
-              <span className={`flex-1 ${depth === 0 ? "" : "font-medium"}`}>{item.title}</span>
-              <span className="flex items-center gap-2">
-                {isExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                )}
-              </span>
-              {searchQuery && item.id === 'meetings' && isSearching && (
-                  <span className="ml-2 text-xs text-primary-text">Searching...</span>
-              )}
-            </>
-          ) : (
             <span className="flex w-full flex-col">
-              <span className="flex w-full items-center">
+              <span className="flex w-full min-w-0 items-center">
                 {isMeetingItem ? (
-                  <span className="flex size-6 flex-shrink-0 items-center justify-center bg-muted mr-2">
-                    <File className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="mr-2 flex size-5 shrink-0 items-center justify-center">
+                    <File className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   </span>
                 ) : (
-                  <span className="flex size-6 flex-shrink-0 items-center justify-center bg-muted mr-2">
-                    <Plus className="w-3.5 h-3.5 text-foreground" />
+                  <span className="mr-2 flex size-5 shrink-0 items-center justify-center">
+                    <Plus className="size-3.5 text-foreground" aria-hidden="true" />
                   </span>
                 )}
-                <span className="flex-1 break-words">{item.title}</span>
+                <span className="min-w-0 flex-1 truncate">{item.title}</span>
               </span>
 
               {/* Show transcript match snippet if available */}
@@ -635,31 +701,82 @@ const Sidebar: React.FC = () => {
                 </span>
               )}
             </span>
-          )}
           </Button>
-          {item.type === 'folder' && item.id === 'meetings' && (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh meetings" title="Refresh meetings"
-              onClick={() => void refetchMeetings()}>
-              <RefreshCw aria-hidden="true" />
-            </Button>
-          )}
           {item.type === 'file' && isMeetingItem && (
-            <div className="flex items-center gap-1 opacity-70 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
-              <Button type="button" variant="ghost" size="icon-sm" onClick={() => handleEditStart(item.id, item.title)}
-                aria-label={`Edit ${item.title} title`}>
-                <Pencil aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm"
-                onClick={() => setDeleteModalState({ isOpen: true, itemId: item.id })}
-                className="text-destructive" aria-label={`Delete ${item.title}`}>
-                <Trash2 aria-hidden="true" />
-              </Button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actions for ${item.title}`}>
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                <DropdownMenuItem onSelect={() => handleEditStart(item.id, item.title)}>
+                  <Pencil aria-hidden="true" /> Rename
+                </DropdownMenuItem>
+                {folderTags && folderTags.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>Folders</DropdownMenuLabel>
+                  </>
+                )}
+                {folderTags?.map(tag => (
+                  <DropdownMenuCheckboxItem key={tag}
+                    disabled={updatingMeetingId !== null ||
+                      ((groups.byMeeting.get(item.id)?.length ?? 0) >= 32 &&
+                        !groups.byMeeting.get(item.id)?.some(value => value.toLowerCase() === tag.toLowerCase()))}
+                    checked={groups.byMeeting.get(item.id)?.some(value => value.toLowerCase() === tag.toLowerCase()) ?? false}
+                    onCheckedChange={checked => void setFolderMembership(item.id, tag, checked === true)}>
+                    {tag}
+                  </DropdownMenuCheckboxItem>
+                ))}
+                <DropdownMenuItem onSelect={() => setDeleteModalState({ isOpen: true, itemId: item.id })}
+                  className="text-destructive focus:text-destructive">
+                  <Trash2 aria-hidden="true" /> Delete meeting
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
-        {item.type === 'folder' && isExpanded && item.children && (
-          <div className="ml-1">
-            {item.children.map(child => renderItem(child, depth + 1))}
+      </div>
+    );
+  };
+
+  const renderFolder = (id: string, title: string, count: number, children: SidebarItem[], icon: 'all' | 'tag' | 'untagged') => {
+    const expanded = expandedFolders.has(id);
+    return (
+      <div key={id}>
+        <div className="group flex min-w-0 items-center">
+          <Button type="button" variant="ghost" aria-expanded={expanded}
+            className="h-9 min-w-0 flex-1 justify-start gap-2 px-2 text-left text-sm font-medium"
+            onClick={() => toggleFolder(id)}>
+            {expanded ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> :
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            {icon === 'tag' ? (expanded ? <FolderOpen className="size-4 shrink-0" aria-hidden="true" /> : <Folder className="size-4 shrink-0" aria-hidden="true" />) :
+              icon === 'untagged' ? <Tag className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> :
+                <NotebookPen className="size-4 shrink-0" aria-hidden="true" />}
+            <span className="min-w-0 flex-1 truncate">{title}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+          </Button>
+          {icon === 'tag' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Folder actions for ${title}`}>
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setFolderEditor({ previous: title, value: title })}>Rename folder</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setFolderToDelete(title)} className="text-destructive focus:text-destructive">Delete folder</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+        {expanded && (
+          <div className="ml-3 border-l border-sidebar-border">
+            {children.length ? children.map(child => renderItem(child, 1)) :
+              <p className="px-5 py-2 text-xs text-muted-foreground">
+                {icon === 'tag' ? 'Add meetings from their ••• menu' : 'No meetings here'}
+              </p>}
           </div>
         )}
       </div>
@@ -739,35 +856,71 @@ const Sidebar: React.FC = () => {
           {/* Content area */}
           <div className="flex-1 flex flex-col min-h-0">
             {renderCollapsedIcons()}
-            {/* Meeting Notes folder header - fixed */}
+            {/* Meeting Notes section header */}
             {!isCollapsed && (
-              <div className="flex-shrink-0">
-                {filteredSidebarItems.filter(item => item.type === 'folder').map(item => (
-                  <div key={item.id}>
-                    <div
-                      className="flex items-center p-3 text-xs font-semibold uppercase tracking-wider h-10 mx-3 mt-3"
-                    >
-                      <NotebookPen className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <span className="text-sidebar-foreground">{item.title}</span>
-                      {searchQuery && item.id === 'meetings' && isSearching && (
-                        <span className="ml-2 text-xs text-primary-text">Searching...</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              <div className="mx-3 mt-4 flex h-9 shrink-0 items-center gap-1 px-2">
+                <span className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Meeting Notes</span>
+                {searchQuery && isSearching && <span className="text-xs text-muted-foreground">Searching…</span>}
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="New folder" title="New folder"
+                  onClick={() => setFolderEditor({ value: '' })}>
+                  <FolderPlus aria-hidden="true" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh meetings" title="Refresh meetings"
+                  onClick={() => { void refetchMeetings(); void refreshFolders(); }}>
+                  <RefreshCw aria-hidden="true" />
+                </Button>
               </div>
             )}
 
-            {/* Scrollable meeting items */}
+            {/* Scrollable meeting tree */}
             {!isCollapsed && (
-              <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-                {filteredSidebarItems
-                  .filter(item => item.type === 'folder' && expandedFolders.has(item.id) && item.children)
-                  .map(item => (
-                    <div key={`${item.id}-children`} className="mx-3">
-                      {item.children!.map(child => renderItem(child, 1))}
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-3 pb-4">
+                  {folderEditor && (
+                    <div className="flex items-center gap-1 px-2 py-1">
+                      <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <Input autoFocus aria-label="Folder name" placeholder="Folder name"
+                        className="h-8 min-w-0 flex-1"
+                        value={folderEditor.value} disabled={folderBusy}
+                        onChange={event => setFolderEditor({ ...folderEditor, value: event.target.value })}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter') void saveFolder();
+                          if (event.key === 'Escape') setFolderEditor(null);
+                        }} />
+                      <Button type="button" size="sm" disabled={folderBusy} onClick={() => void saveFolder()}>Save</Button>
+                      <Button type="button" size="icon-sm" variant="ghost" aria-label="Cancel folder edit"
+                        onClick={() => setFolderEditor(null)}><X aria-hidden="true" /></Button>
                     </div>
-                  ))}
+                  )}
+                  {searchQuery.trim() ? (
+                    filteredSidebarItems
+                      .filter(item => item.type === 'folder')
+                      .flatMap(item => item.children ?? [])
+                      .map(item => renderItem(item))
+                  ) : (
+                    <>
+                      {folderLoadFailed ? (
+                        <Button type="button" variant="ghost" size="sm" onClick={() => void refreshFolders()}
+                          className="mt-2 text-muted-foreground">Folders unavailable. Retry</Button>
+                      ) : folderTags !== null ? (
+                        <>
+                          {groups.folders.length > 0 && (
+                            <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Folders</p>
+                          )}
+                          {groups.folders.map(({ tag, meetings: members }) =>
+                            renderFolder(`tag:${tag}`, tag, members.length,
+                              members.map(meeting => ({ ...meeting, type: 'file' as const })), 'tag'))}
+                          {groups.untagged.length > 0 && renderFolder('untagged', 'Untagged', groups.untagged.length,
+                            groups.untagged.map(meeting => ({ ...meeting, type: 'file' as const })), 'untagged')}
+                        </>
+                      ) : null}
+                      <div className={groups.folders.length > 0 ? 'mt-3 border-t border-sidebar-border pt-2' : ''}>
+                        {renderFolder('meetings', 'All meetings', meetings.length,
+                          sidebarItems[0]?.children ?? [], 'all')}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -827,6 +980,12 @@ const Sidebar: React.FC = () => {
         text="Are you sure you want to delete this meeting? This action cannot be undone."
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteModalState({ isOpen: false, itemId: null })}
+      />
+      <ConfirmationModal
+        isOpen={folderToDelete !== null}
+        text={`Delete “${folderToDelete}”? Meetings in this folder will keep their other tags. No meetings will be deleted.`}
+        onConfirm={() => void deleteFolder()}
+        onCancel={() => setFolderToDelete(null)}
       />
 
       {/* Edit Meeting Title Modal */}

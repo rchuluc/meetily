@@ -15,16 +15,26 @@ export function MeetingTags({ meetingId }: { meetingId: string }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      invoke<string[]>('get_meeting_tags', { meetingId }),
-      invoke<string[]>('list_meeting_tags'),
-    ]).then(([selected, available]) => {
-      if (active) {
-        setTags(selected);
-        setCatalog(available);
-      }
-    }).catch(() => { if (active) toast.error('Could not load meeting tags'); });
-    return () => { active = false; };
+    let request = 0;
+    const refresh = () => {
+      const current = ++request;
+      Promise.all([
+        invoke<string[]>('get_meeting_tags', { meetingId }),
+        invoke<string[]>('list_meeting_tags'),
+      ]).then(([selected, available]) => {
+        if (active && current === request) {
+          setTags(selected);
+          setCatalog(available);
+        }
+      }).catch(() => { if (active && current === request) toast.error('Could not load meeting tags'); });
+    };
+    const onTagsUpdated = () => refresh();
+    refresh();
+    if (typeof window !== 'undefined') window.addEventListener('meeting-tags-updated', onTagsUpdated);
+    return () => {
+      active = false;
+      if (typeof window !== 'undefined') window.removeEventListener('meeting-tags-updated', onTagsUpdated);
+    };
   }, [meetingId]);
 
   const name = query.trim();
@@ -41,6 +51,7 @@ export function MeetingTags({ meetingId }: { meetingId: string }) {
       const saved = await invoke<string[]>('set_meeting_tags', { meetingId, tags: next });
       setTags(saved);
       setCatalog(previous => Array.from(new Set([...previous, ...saved])).sort((a, b) => a.localeCompare(b)));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('meeting-tags-updated'));
       setOpen(false);
       setQuery('');
     } catch (error) {
@@ -52,7 +63,7 @@ export function MeetingTags({ meetingId }: { meetingId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2 text-sm">
-      <span>Tags</span>
+      <span>Folders</span>
       {tags?.map(tag => (
         <Button key={tag} size="sm" variant="secondary" aria-label={`Remove ${tag}`}
           disabled={saving} onClick={() => save(tags.filter(item => item !== tag))}>
@@ -63,16 +74,16 @@ export function MeetingTags({ meetingId }: { meetingId: string }) {
         <PopoverTrigger asChild>
           <Button size="sm" variant="outline" aria-expanded={open}
             disabled={tags === null || saving || tags.length >= 32}>
-            <Plus aria-hidden="true" /> Add tag
+            <Plus aria-hidden="true" /> Add to folder
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="p-0">
-          <Command shouldFilter={false} label="Meeting tags">
-            <CommandInput placeholder="Find or create a tag…" value={query} onValueChange={setQuery} />
+          <Command shouldFilter={false} label="Meeting folders">
+            <CommandInput placeholder="Find or create a folder…" value={query} onValueChange={setQuery} />
             <CommandList>
               <CommandEmpty>
                 {!validName ? 'Use up to 80 characters without commas.' :
-                  selected.has(search) ? 'Already on this meeting.' : 'Type a name to create a tag.'}
+                  selected.has(search) ? 'Already on this meeting.' : 'Type a name to create a folder.'}
               </CommandEmpty>
               <CommandGroup>
                 {options.map(tag => (
@@ -82,7 +93,7 @@ export function MeetingTags({ meetingId }: { meetingId: string }) {
                 {canCreate && (
                   <CommandItem value={`new:${name}`} disabled={saving}
                     onSelect={() => save([...(tags ?? []), name])}>
-                    <Plus aria-hidden="true" /> Create “{name}”
+                    <Plus aria-hidden="true" /> Create folder “{name}”
                   </CommandItem>
                 )}
               </CommandGroup>
